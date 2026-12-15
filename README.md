@@ -60,6 +60,15 @@ Hvis du bruker en, gjelder dette:
 - **`service_role`/secret-nøkler skal ALDRI inn i repoet.** Repoet er offentlig, og de gir full tilgang til databasen.
 - **Skru på Row Level Security (RLS) på alle tabeller.** Uten RLS kan hvem som helst lese, endre og slette alt.
 
+## Fellesmail
+
+Vi har en felles e-postadresse som alle kan bruke:
+
+- **E-post:** `post@ty4inv.no`
+- **Passord:** Lasse sitt kallenavn med 3 klassiske sifre etter seg.
+
+Logg på i den mailappen du liker (Outlook, Apple Mail, Thunderbird, Gmail-appen osv.). Det holder som regel å skrive inn adressen og passordet, så finner appen serverinnstillingene selv.
+
 ## Ikke slett disse
 
 | Fil | Hva den gjør |
