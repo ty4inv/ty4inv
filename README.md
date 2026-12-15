@@ -67,7 +67,12 @@ Vi har en felles e-postadresse som alle kan bruke:
 - **E-post:** `post@ty4inv.no`
 - **Passord:** Lasse sitt kallenavn med 3 klassiske sifre etter seg.
 
-Logg på i den mailappen du liker (Outlook, Apple Mail, Thunderbird, Gmail-appen osv.). Det holder som regel å skrive inn adressen og passordet, så finner appen serverinnstillingene selv.
+Logg på i den mailappen du liker (Outlook, Gmail osv.). Det holder som regel å skrive inn adressen og passordet, så finner appen serverinnstillingene selv.
+
+> ⚠️ **OBS!** Denne README-en er offentlig, så hvem som helst kan lese passordhintet.
+> - Ikke bruk fellesmailen til å registrere viktige kontoer (bank, Vipps, Apple-ID o.l.). Den som kommer inn i mailen, kan nullstille passordet på dem.
+> - Ikke send noe sensitivt fra den.
+> - Begynner mailen å sende spam, eller dere blir låst ute: bytt passord hos Webhuset med en gang, si fra i gruppechatten og oppdater hintet her.
 
 ## Ikke slett disse
 
