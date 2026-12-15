@@ -46,9 +46,19 @@ Legg gjerne en lenke til prosjektet ditt på forsiden, så de andre finner det.
 
 ## Greit å vite
 
-- **Bare statiske filer.** Alt som kjører i nettleseren (HTML, CSS, JavaScript, bilder, lyd, spill) funker. PHP, Python-server og databaser funker ikke her.
+- **Bare statiske filer.** Alt som kjører i nettleseren (HTML, CSS, JavaScript, bilder, lyd, spill) funker. PHP og Python-server funker ikke her. Trenger du database, se under.
 - **Alt er offentlig.** Repoet og nettsiden er åpne for alle, så ikke legg inn passord, API-nøkler eller personlige ting.
 - **Det du pusher til `main`, går rett ut.** Vil du teste noe først, lag en egen branch.
+
+## Database
+
+Vi har ikke valgt felles database ennå. En hostet database som snakker direkte med nettleseren funker fint, for eksempel [Supabase](https://supabase.com) eller Firebase.
+
+Hvis du bruker en, gjelder dette:
+
+- **Bare den offentlige nøkkelen i koden.** I Supabase heter den `anon`/`publishable`. Den er laget for å ligge i nettleseren.
+- **`service_role`/secret-nøkler skal ALDRI inn i repoet.** Repoet er offentlig, og de gir full tilgang til databasen.
+- **Skru på Row Level Security (RLS) på alle tabeller.** Uten RLS kan hvem som helst lese, endre og slette alt.
 
 ## Ikke slett disse
 
