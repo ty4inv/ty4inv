@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="nb">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Flystatus – ty4inv</title>
+  <meta name="theme-color" content="#0d0f12">
+  <link rel="icon" href="../favicon.svg">
+  <link rel="stylesheet" href="../felles/stil.css">
+  <script src="../felles/topp.js" defer></script>
+  <style>
+    .tavle {
+      overflow-x: auto;
+      background: #08090b;
+      border: 1px solid var(--kant);
+      border-radius: var(--radius);
+    }
+
+    .tavle table {
+      width: 100%;
+      border-collapse: collapse;
+      font-family: var(--mono);
+      white-space: nowrap;
+    }
+
+    .tavle th,
+    .tavle td {
+      padding: 0.9rem 1.25rem;
+      text-align: left;
+    }
+
+    .tavle thead th {
+      border-bottom: 1px solid var(--kant);
+      font-size: 0.72rem;
+      font-weight: 600;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--dempet);
+    }
+
+    .tavle tbody th,
+    .tavle tbody td {
+      font-size: 1rem;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--gul);
+    }
+
+    .tavle tbody tr + tr > * {
+      border-top: 1px solid var(--kant);
+    }
+
+    .tavle .tom {
+      color: var(--graa);
+    }
+
+    @media (max-width: 30rem) {
+      .tavle th,
+      .tavle td {
+        padding: 0.75rem 0.65rem;
+      }
+
+      .tavle tbody th,
+      .tavle tbody td {
+        font-size: 0.85rem;
+      }
+    }
+
+    .merknad {
+      margin-top: 1.5rem;
+    }
+  </style>
+</head>
+<body>
+  <ty4inv-topp></ty4inv-topp>
+
+  <main class="side">
+    <header class="tittel">
+      <h1>Flystatus</h1>
+      <p>Hvor er pilotene våre akkurat nå?</p>
+    </header>
+
+    <!-- Skjelett: radene under er plassholdere til siden får en ekte datakilde. -->
+    <div class="tavle">
+      <table>
+        <thead>
+          <tr>
+            <th scope="col">Pilot</th>
+            <th scope="col">Fra</th>
+            <th scope="col">Til</th>
+            <th scope="col">Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <th scope="row">Pilot 1</th>
+            <td class="tom">– – –</td>
+            <td class="tom">– – –</td>
+            <td class="tom">Ingen data</td>
+          </tr>
+          <tr>
+            <th scope="row">Pilot 2</th>
+            <td class="tom">– – –</td>
+            <td class="tom">– – –</td>
+            <td class="tom">Ingen data</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="boks boks--stiplet merknad">
+      <p><span class="status status--bygges">Under bygging</span></p>
+      <p>Tavla er bare et skjelett og viser ingen ekte flyvninger ennå. Den som vil bygge den ferdig, finner koden i <code>fly/index.html</code>.</p>
+    </div>
+  </main>
+</body>
+</html>

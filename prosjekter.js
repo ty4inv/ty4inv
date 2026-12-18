@@ -1,0 +1,37 @@
+// Prosjektene som vises på forsiden av ty4inv.no.
+// Vil du ha med ditt eget? Kopier en blokk, lim den inn nederst og endre feltene.
+//
+//   navn    Tittelen på kortet.
+//   ikon    En emoji.
+//   lenke   Mappa prosjektet ligger i. Husk skråstrek til slutt.
+//           Dropp feltet hvis det bare er en idé uten side ennå.
+//   tekst   Én setning om hva det er.
+//   av      Hvem som har laget det. Valgfritt.
+//   status  "live", "bygges" eller "ide".
+
+window.TY4INV_PROSJEKTER = [
+  {
+    navn: "Flystatus",
+    ikon: "✈️",
+    lenke: "fly/",
+    tekst: "Hvor er pilotene våre akkurat nå?",
+    av: "",
+    status: "bygges",
+  },
+  {
+    navn: "Bursdager",
+    ikon: "🎂",
+    lenke: "bursdag/",
+    tekst: "Nedtelling til neste bursdag i gjengen.",
+    av: "",
+    status: "bygges",
+  },
+  {
+    navn: "Memes",
+    ikon: "😂",
+    lenke: "memes/",
+    tekst: "Gjengens samling av interne memes.",
+    av: "",
+    status: "bygges",
+  },
+];

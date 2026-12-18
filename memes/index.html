@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="nb">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Memes – ty4inv</title>
+  <meta name="theme-color" content="#0d0f12">
+  <link rel="icon" href="../favicon.svg">
+  <link rel="stylesheet" href="../felles/stil.css">
+  <script src="../felles/topp.js" defer></script>
+  <style>
+    .galleri {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(min(100%, 16rem), 1fr));
+      align-items: start;
+      gap: 1rem;
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+
+    .galleri figure {
+      margin: 0;
+      overflow: hidden;
+      background: var(--flate);
+      border: 1px solid var(--kant);
+      border-radius: var(--radius);
+    }
+
+    .galleri img {
+      display: block;
+      width: 100%;
+    }
+
+    .galleri figcaption {
+      padding: 0.75rem 1rem;
+      font-size: 0.95rem;
+    }
+  </style>
+</head>
+<body>
+  <ty4inv-topp></ty4inv-topp>
+
+  <main class="side">
+    <header class="tittel">
+      <h1>Memes</h1>
+      <p>Gjengens samling av interne memes.</p>
+    </header>
+
+    <ul class="galleri" id="galleri"></ul>
+
+    <div class="boks boks--stiplet" id="tom" hidden>
+      <p><span class="status status--bygges">Under bygging</span></p>
+      <p>Ingen memes ennå. Legg et bilde i <code>memes/bilder/</code> og før det opp i <code>memes/memes.js</code>, så dukker det opp her.</p>
+    </div>
+  </main>
+
+  <script src="memes.js"></script>
+  <script>
+    (function () {
+      const memes = (window.TY4INV_MEMES || []).filter((m) => m && m.bilde);
+      const galleri = document.getElementById("galleri");
+
+      for (const m of memes) {
+        const bilde = document.createElement("img");
+        bilde.src = "bilder/" + m.bilde;
+        bilde.alt = m.tekst || "";
+        bilde.loading = "lazy";
+
+        const figur = document.createElement("figure");
+        figur.append(bilde);
+        if (m.tekst) {
+          const tekst = document.createElement("figcaption");
+          tekst.textContent = m.tekst;
+          figur.append(tekst);
+        }
+
+        const li = document.createElement("li");
+        li.append(figur);
+        galleri.append(li);
+      }
+
+      galleri.hidden = memes.length === 0;
+      document.getElementById("tom").hidden = memes.length > 0;
+    })();
+  </script>
+</body>
+</html>

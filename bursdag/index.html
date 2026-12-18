@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="nb">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Bursdager – ty4inv</title>
+  <meta name="theme-color" content="#0d0f12">
+  <link rel="icon" href="../favicon.svg">
+  <link rel="stylesheet" href="../felles/stil.css">
+  <script src="../felles/topp.js" defer></script>
+  <style>
+    .neste {
+      padding: clamp(1.25rem, 4vw, 2rem);
+    }
+
+    .neste__navn {
+      margin-top: 0.7rem;
+      font-size: clamp(1.8rem, 6vw, 3rem);
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      line-height: 1.1;
+    }
+
+    .neste__naar {
+      margin-top: 0.35rem;
+      color: var(--dempet);
+    }
+
+    .neste__idag {
+      margin-top: 1.5rem;
+      font: 700 clamp(1.5rem, 6vw, 2.4rem)/1.1 var(--mono);
+      color: var(--aksent);
+    }
+
+    .teller {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 0.6rem;
+      max-width: 30rem;
+      margin-top: 1.5rem;
+    }
+
+    .teller div {
+      padding: 0.8rem 0.4rem;
+      background: var(--bg);
+      border: 1px solid var(--kant);
+      border-radius: 10px;
+      text-align: center;
+    }
+
+    .teller b {
+      display: block;
+      font: 700 clamp(1.5rem, 6vw, 2.4rem)/1 var(--mono);
+      font-variant-numeric: tabular-nums;
+      color: var(--aksent);
+    }
+
+    .teller span {
+      display: block;
+      margin-top: 0.4rem;
+      font: 0.7rem/1 var(--mono);
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--dempet);
+    }
+
+    .ko {
+      margin-top: 2.5rem;
+    }
+
+    .ko h2 {
+      margin-bottom: 1rem;
+      font-size: 1.35rem;
+    }
+
+    .ko ol {
+      margin: 0;
+      padding: 0;
+      overflow: hidden;
+      background: var(--flate);
+      border: 1px solid var(--kant);
+      border-radius: var(--radius);
+      list-style: none;
+    }
+
+    .ko li {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 0.1rem 1.5rem;
+      padding: 0.85rem 1.25rem;
+    }
+
+    .ko li + li {
+      border-top: 1px solid var(--kant);
+    }
+
+    .ko__hvem small {
+      margin-left: 0.5rem;
+      font-size: 0.9rem;
+      color: var(--dempet);
+    }
+
+    .ko__om {
+      font: 0.8rem var(--mono);
+      color: var(--dempet);
+    }
+
+    .merknad {
+      margin-top: 2.5rem;
+    }
+  </style>
+</head>
+<body>
+  <ty4inv-topp></ty4inv-topp>
+
+  <main class="side">
+    <header class="tittel">
+      <h1>Bursdager</h1>
+      <p>Nedtelling til neste bursdag i gjengen.</p>
+    </header>
+
+    <section class="boks neste" id="neste" aria-labelledby="neste-merkelapp" hidden>
+      <span class="merkelapp" id="neste-merkelapp">Neste bursdag</span>
+      <p class="neste__navn" id="neste-navn"></p>
+      <p class="neste__naar" id="neste-naar"></p>
+      <p class="neste__idag" id="neste-idag" hidden>I dag! 🎉</p>
+      <div class="teller" id="teller" role="img">
+        <div><b id="t-dager">0</b><span id="t-dager-ord">dager</span></div>
+        <div><b id="t-timer">0</b><span id="t-timer-ord">timer</span></div>
+        <div><b id="t-min">0</b><span>min</span></div>
+        <div><b id="t-sek">0</b><span>sek</span></div>
+      </div>
+    </section>
+
+    <section class="ko" id="ko" hidden>
+      <h2>Deretter</h2>
+      <ol id="ko-liste"></ol>
+    </section>
+
+    <div class="boks boks--stiplet" id="tom" hidden>
+      <p>Ingen bursdager er lagt inn ennå. Legg dem til i <code>bursdag/bursdager.js</code>.</p>
+    </div>
+
+    <!-- Slett denne boksen når de ekte bursdagene er lagt inn. -->
+    <div class="boks boks--stiplet merknad">
+      <p><span class="status status--bygges">Under bygging</span></p>
+      <p>Navnene over er eksempler. Bytt dem ut med gjengen i <code>bursdag/bursdager.js</code>.</p>
+    </div>
+  </main>
+
+  <script src="bursdager.js"></script>
+  <script>
+    (function () {
+      const DOGN = 24 * 60 * 60 * 1000;
+      const og = new Intl.ListFormat("nb", { type: "conjunction" });
+
+      // "17.05" eller "17.05.1995" -> { dag, mnd, aar }
+      function tolk(dato) {
+        const treff = /^(\d{1,2})\.(\d{1,2})(?:\.(\d{4}))?$/.exec(String(dato).trim());
+        if (!treff) return null;
+        const dag = Number(treff[1]);
+        const mnd = Number(treff[2]);
+        if (dag < 1 || dag > 31 || mnd < 1 || mnd > 12) return null;
+        return { dag, mnd, aar: treff[3] ? Number(treff[3]) : null };
+      }
+
+      function midnatt(tid) {
+        return new Date(tid.getFullYear(), tid.getMonth(), tid.getDate());
+      }
+
+      // Første bursdag fra og med i dag. 29. februar feires 28. februar når det ikke er skuddår.
+      function nesteDag(b, iDag) {
+        for (let aar = iDag.getFullYear(); ; aar++) {
+          let dag = new Date(aar, b.mnd - 1, b.dag);
+          if (dag.getMonth() !== b.mnd - 1) dag = new Date(aar, b.mnd, 0);
+          if (dag >= iDag) return dag;
+        }
+      }
+
+      function beregn(naa) {
+        const iDag = midnatt(naa);
+        return (window.TY4INV_BURSDAGER || [])
+          .map((p) => ({ navn: p.navn, b: tolk(p.dato) }))
+          .filter((p) => p.navn && p.b)
+          .map((p) => {
+            const dag = nesteDag(p.b, iDag);
+            return {
+              navn: p.navn,
+              dag,
+              omDager: Math.round((dag - iDag) / DOGN),
+              fyller: p.b.aar ? dag.getFullYear() - p.b.aar : null,
+            };
+          })
+          .sort((a, b) => a.dag - b.dag);
+      }
+
+      function datotekst(dag) {
+        return dag.toLocaleDateString("nb-NO", { weekday: "long", day: "numeric", month: "long" });
+      }
+
+      function omTekst(omDager) {
+        if (omDager === 0) return "i dag";
+        if (omDager === 1) return "i morgen";
+        return "om " + omDager + " dager";
+      }
+
+      // "torsdag 24. desember · fyller 31"
+      function naarTekst(p) {
+        return p.fyller ? datotekst(p.dag) + " · fyller " + p.fyller : datotekst(p.dag);
+      }
+
+      // Brukes når flere deler dag, så det går fram hvem som fyller hva.
+      function medAlder(p) {
+        return p.fyller ? p.navn + " (" + p.fyller + ")" : p.navn;
+      }
+
+      let forst = [];
+      let tegnetDag = null;
+
+      function tegn(naa) {
+        const alle = beregn(naa);
+        tegnetDag = midnatt(naa).getTime();
+
+        document.getElementById("tom").hidden = alle.length > 0;
+        document.getElementById("neste").hidden = alle.length === 0;
+        if (!alle.length) {
+          document.getElementById("ko").hidden = true;
+          return;
+        }
+
+        // Flere kan ha bursdag samme dag.
+        forst = alle.filter((p) => p.dag.getTime() === alle[0].dag.getTime());
+        const resten = alle.slice(forst.length);
+        const erIDag = forst[0].omDager === 0;
+
+        const alene = forst.length === 1;
+        document.getElementById("neste-navn").textContent = alene ? forst[0].navn : og.format(forst.map(medAlder));
+        document.getElementById("neste-naar").textContent = alene ? naarTekst(forst[0]) : datotekst(forst[0].dag);
+        document.getElementById("neste-idag").hidden = !erIDag;
+        document.getElementById("teller").hidden = erIDag;
+
+        const liste = document.getElementById("ko-liste");
+        liste.replaceChildren(
+          ...resten.map((p) => {
+            const hvem = document.createElement("span");
+            hvem.className = "ko__hvem";
+            hvem.textContent = p.navn;
+            const naar = document.createElement("small");
+            naar.textContent = naarTekst(p);
+            hvem.append(naar);
+
+            const om = document.createElement("span");
+            om.className = "ko__om";
+            om.textContent = omTekst(p.omDager);
+
+            const li = document.createElement("li");
+            li.append(hvem, om);
+            return li;
+          })
+        );
+        document.getElementById("ko").hidden = resten.length === 0;
+      }
+
+      function tikk() {
+        const naa = new Date();
+        if (midnatt(naa).getTime() !== tegnetDag) tegn(naa);
+        if (!forst.length || forst[0].omDager === 0) return;
+
+        const igjen = Math.max(0, forst[0].dag - naa);
+        const dager = Math.floor(igjen / DOGN);
+        const timer = Math.floor(igjen / 3600000) % 24;
+        const min = Math.floor(igjen / 60000) % 60;
+        const sek = Math.floor(igjen / 1000) % 60;
+
+        document.getElementById("t-dager").textContent = dager;
+        document.getElementById("t-dager-ord").textContent = dager === 1 ? "dag" : "dager";
+        document.getElementById("t-timer").textContent = String(timer).padStart(2, "0");
+        document.getElementById("t-timer-ord").textContent = timer === 1 ? "time" : "timer";
+        document.getElementById("t-min").textContent = String(min).padStart(2, "0");
+        document.getElementById("t-sek").textContent = String(sek).padStart(2, "0");
+        document.getElementById("teller").setAttribute("aria-label", omTekst(forst[0].omDager));
+      }
+
+      tikk();
+      setInterval(tikk, 1000);
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,205 @@
+/*
+ * Felles stil for ty4inv.no.
+ * Bruk den hvis du vil at siden din skal ligne på resten, eller lag din helt egen.
+ */
+
+:root {
+  color-scheme: dark;
+
+  --bg: #0d0f12;
+  --flate: #15181d;
+  --flate-2: #1b1f26;
+  --kant: #272c35;
+  --tekst: #e9ecf0;
+  --dempet: #98a1ad;
+  --aksent: #7dfb6b;
+  --gul: #ffc44d;
+  --graa: #8791a0;
+
+  --radius: 14px;
+  --bredde: 64rem;
+  --luft: clamp(1.25rem, 4vw, 2.5rem);
+
+  --sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --mono: ui-monospace, "SF Mono", "Cascadia Code", Menlo, Consolas, "Liberation Mono", monospace;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+}
+
+/* Sørger for at hidden-attributtet alltid skjuler, også på elementer med egen display. */
+[hidden] {
+  display: none !important;
+}
+
+body {
+  margin: 0;
+  min-height: 100dvh;
+  background: var(--bg);
+  color: var(--tekst);
+  font: 1rem/1.55 var(--sans);
+}
+
+h1,
+h2,
+h3 {
+  margin: 0;
+  line-height: 1.15;
+  text-wrap: balance;
+}
+
+p {
+  margin: 0;
+}
+
+a {
+  color: var(--aksent);
+  text-underline-offset: 0.2em;
+}
+
+a:hover {
+  text-decoration-thickness: 2px;
+}
+
+:focus-visible {
+  outline: 2px solid var(--aksent);
+  outline-offset: 3px;
+  border-radius: 4px;
+}
+
+code {
+  font-family: var(--mono);
+  font-size: 0.9em;
+  padding: 0.1em 0.4em;
+  background: var(--flate-2);
+  border: 1px solid var(--kant);
+  border-radius: 6px;
+  overflow-wrap: anywhere;
+}
+
+img {
+  max-width: 100%;
+  height: auto;
+}
+
+/* Innholdet på en side */
+.side {
+  max-width: var(--bredde);
+  margin-inline: auto;
+  padding: var(--luft);
+  padding-bottom: 4rem;
+}
+
+/* Liten overskrift i skrivemaskinskrift */
+.merkelapp {
+  font: 600 0.75rem/1 var(--mono);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--dempet);
+}
+
+/* Toppmenyen som <ty4inv-topp> lager */
+.topp {
+  border-bottom: 1px solid var(--kant);
+}
+
+.topp__inn {
+  max-width: var(--bredde);
+  margin-inline: auto;
+  padding: 0.9rem var(--luft);
+}
+
+.topp a {
+  font: 600 0.95rem var(--mono);
+  color: var(--tekst);
+  text-decoration: none;
+}
+
+.topp a:hover {
+  color: var(--aksent);
+}
+
+/* Tittel og ingress øverst på en underside */
+.tittel {
+  display: grid;
+  gap: 0.75rem;
+  margin-block: clamp(1.5rem, 5vw, 3rem) 2rem;
+}
+
+.tittel h1 {
+  font-size: clamp(2.1rem, 7vw, 3.5rem);
+  letter-spacing: -0.03em;
+}
+
+.tittel p {
+  max-width: 38rem;
+  font-size: 1.1rem;
+  color: var(--dempet);
+}
+
+/* Statusmerke: live, bygges, ide */
+.status {
+  --farge: var(--graa);
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45em;
+  padding: 0.45em 0.7em;
+  border: 1px solid var(--kant);
+  border-radius: 999px;
+  font: 600 0.72rem/1 var(--mono);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: var(--farge);
+}
+
+.status::before {
+  content: "";
+  width: 0.55em;
+  height: 0.55em;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.status--live {
+  --farge: var(--aksent);
+}
+
+.status--bygges {
+  --farge: var(--gul);
+}
+
+/* Boks til info, tomme sider og lignende */
+.boks {
+  padding: 1.25rem;
+  background: var(--flate);
+  border: 1px solid var(--kant);
+  border-radius: var(--radius);
+}
+
+.boks--stiplet {
+  background: none;
+  border-style: dashed;
+  color: var(--dempet);
+}
+
+.boks > * + * {
+  margin-top: 0.6rem;
+}
+
+.boks ol,
+.boks ul {
+  margin-block: 0;
+  padding-left: 1.25rem;
+}
+
+.boks li + li {
+  margin-top: 0.4rem;
+}

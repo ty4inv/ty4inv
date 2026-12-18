@@ -32,17 +32,35 @@ git push
 
 > Repoet bruker Gits nye SHA-256-format. Bruk en oppdatert versjon av Git. Det er ikke sikkert GitHub Desktop takler det.
 
-## Lag din egen mappe
+## Lag ditt eget prosjekt
 
-For at vi ikke skal tråkke på hverandre, gir du prosjektet ditt en egen mappe med en `index.html` i:
+Hvert prosjekt har sin egen mappe, så vi ikke tråkker på hverandre.
 
-| Mappe i repoet | Blir til |
+1. Kopier mappa `mal` og gi kopien et nytt navn, for eksempel `quiz`. Siden havner da på https://ty4inv.no/quiz/.
+2. Bytt ut innholdet i `index.html` med ditt eget.
+3. Legg til en blokk i `prosjekter.js`, så får prosjektet et kort på forsiden.
+4. Push til `main`.
+
+Malen bruker den felles stilen og toppmenyen i `felles/`. Vil du heller lage alt selv, fjerner du de to linjene i `<head>` og gjør som du vil.
+
+Har du bare en idé, kan du legge den i `prosjekter.js` uten `lenke` og med `status: "ide"`. Da vises den på forsiden uten å lenke noe sted.
+
+## Slik er repoet bygd opp
+
+| Fil eller mappe | Hva det er |
 |---|---|
-| `index.html` | https://ty4inv.no (felles forside) |
-| `lasse/index.html` | https://ty4inv.no/lasse/ |
-| `spill/snake/index.html` | https://ty4inv.no/spill/snake/ |
+| `index.html` | Forsiden. Kortene lages fra `prosjekter.js`. |
+| `prosjekter.js` | Lista over prosjekter på forsiden. |
+| `felles/` | Felles stil (`stil.css`) og toppmeny (`topp.js`) som alle kan bruke. |
+| `mal/` | Tom side du kopierer når du skal lage noe nytt. |
+| `fly/` | Flystatus for pilotene. Bare et skjelett foreløpig. |
+| `bursdag/` | Bursdagsnedtelling. Bursdagene ligger i `bursdager.js`. |
+| `memes/` | Meme-galleri. Bilder i `bilder/`, og lista i `memes.js`. |
+| `404.html` | Siden som vises når en adresse ikke finnes. |
 
-Legg gjerne en lenke til prosjektet ditt på forsiden, så de andre finner det.
+«Sist skjedd» på forsiden viser de fem siste commit-meldingene fra dette repoet, så skriv noe du tåler at alle ser.
+
+Vil du se siden lokalt før du pusher, kan du åpne `index.html` rett i nettleseren.
 
 ## Greit å vite
 

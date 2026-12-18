@@ -1,20 +1,374 @@
 <!DOCTYPE html>
-<html lang="no">
+<html lang="nb">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>ty4inv</title>
+  <meta name="description" content="Gjengens hjørne av internett. Alle lager hva de vil, og alt havner her.">
+  <meta property="og:title" content="ty4inv">
+  <meta property="og:description" content="Gjengens hjørne av internett. Alle lager hva de vil, og alt havner her.">
+  <meta property="og:url" content="https://ty4inv.no/">
+  <meta name="theme-color" content="#0d0f12">
+  <link rel="icon" href="favicon.svg">
+  <link rel="stylesheet" href="felles/stil.css">
   <style>
-    html, body { height: 100%; margin: 0; }
-    body {
-      display: grid; place-items: center;
-      font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
-      background: #111; color: #eee;
+    .hero {
+      padding-block: clamp(2.5rem, 10vw, 6rem) clamp(1.5rem, 6vw, 3rem);
     }
-    h1 { font-size: clamp(3rem, 12vw, 8rem); margin: 0; letter-spacing: -0.03em; }
+
+    .hero h1 {
+      font: 700 clamp(2.9rem, 13vw, 7.5rem)/1 var(--mono);
+      letter-spacing: -0.05em;
+      word-spacing: -0.25em;
+      white-space: nowrap;
+    }
+
+    .hero__tegn {
+      color: var(--aksent);
+    }
+
+    .hero__markor {
+      display: inline-block;
+      width: 0.52em;
+      height: 0.8em;
+      margin-left: 0.1em;
+      translate: 0 0.06em;
+      background: var(--aksent);
+      animation: blink 1.1s steps(1) infinite;
+    }
+
+    @keyframes blink {
+      50% { opacity: 0; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .hero__markor { animation: none; }
+      .kort { transition: none; }
+    }
+
+    .hero p {
+      max-width: 34rem;
+      margin-top: 1.25rem;
+      font-size: clamp(1.1rem, 2.6vw, 1.4rem);
+      color: var(--dempet);
+    }
+
+    .seksjon {
+      margin-top: clamp(2rem, 6vw, 3.5rem);
+    }
+
+    .seksjon__hode {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 1rem;
+      margin-bottom: 1rem;
+    }
+
+    .seksjon__hode h2 {
+      font-size: 1.35rem;
+      letter-spacing: -0.01em;
+    }
+
+    .rutenett {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr));
+      gap: 1rem;
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+
+    .kort {
+      display: flex;
+      flex-direction: column;
+      gap: 0.6rem;
+      height: 100%;
+      min-height: 10rem;
+      padding: 1.25rem;
+      background: var(--flate);
+      border: 1px solid var(--kant);
+      border-radius: var(--radius);
+      color: inherit;
+      text-decoration: none;
+      transition: border-color 0.15s, background-color 0.15s, transform 0.15s;
+    }
+
+    a.kort:hover {
+      background: var(--flate-2);
+      border-color: var(--aksent);
+      transform: translateY(-2px);
+    }
+
+    a.kort:focus-visible {
+      border-radius: var(--radius);
+    }
+
+    .kort__topp {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 0.75rem;
+    }
+
+    .kort__ikon {
+      font-size: 2rem;
+      line-height: 1;
+    }
+
+    .kort h3 {
+      margin-top: 0.4rem;
+      font-size: 1.2rem;
+    }
+
+    .kort p {
+      font-size: 0.95rem;
+      color: var(--dempet);
+    }
+
+    .kort__av {
+      margin-top: auto;
+      padding-top: 0.5rem;
+      font: 0.8rem var(--mono);
+      color: var(--dempet);
+    }
+
+    .kort--ledig {
+      align-items: center;
+      justify-content: center;
+      background: none;
+      border-style: dashed;
+      text-align: center;
+    }
+
+    .kort--ledig h3 {
+      margin-top: 0;
+    }
+
+    .kort__pluss {
+      font: 300 2.4rem/1 var(--mono);
+      color: var(--aksent);
+    }
+
+    .siste {
+      margin: 0;
+      padding: 0;
+      overflow: hidden;
+      background: var(--flate);
+      border: 1px solid var(--kant);
+      border-radius: var(--radius);
+      list-style: none;
+    }
+
+    .siste li + li {
+      border-top: 1px solid var(--kant);
+    }
+
+    .siste a {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 0.2rem 1.5rem;
+      padding: 0.85rem 1.25rem;
+      color: inherit;
+      text-decoration: none;
+    }
+
+    .siste a:hover {
+      background: var(--flate-2);
+    }
+
+    .siste a:focus-visible {
+      outline-offset: -3px;
+    }
+
+    .siste__tekst {
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .siste__meta {
+      flex: none;
+      font: 0.8rem var(--mono);
+      color: var(--dempet);
+    }
+
+    @media (max-width: 40rem) {
+      .siste a {
+        flex-direction: column;
+      }
+
+      .siste__tekst {
+        white-space: normal;
+      }
+    }
+
+    .bunn {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 0.5rem 1.5rem;
+      margin-top: 4rem;
+      padding-top: 1.5rem;
+      border-top: 1px solid var(--kant);
+      font-size: 0.9rem;
+      color: var(--dempet);
+    }
   </style>
 </head>
 <body>
-  <h1>ty4inv</h1>
+  <div class="side">
+    <header class="hero">
+      <h1><span class="hero__tegn" aria-hidden="true">&gt;</span> ty4inv<span class="hero__markor" aria-hidden="true"></span></h1>
+      <p>Gjengens hjørne av internett. Alle lager hva de vil, og alt havner her.</p>
+    </header>
+
+    <main>
+      <section class="seksjon" aria-labelledby="prosjekter-tittel">
+        <div class="seksjon__hode">
+          <h2 id="prosjekter-tittel">Prosjekter</h2>
+          <span class="merkelapp" id="prosjekter-antall"></span>
+        </div>
+        <ul class="rutenett" id="prosjekter"></ul>
+      </section>
+
+      <!-- Fylles med de siste endringene i repoet. Skjules hvis GitHub ikke svarer. -->
+      <section class="seksjon" id="siste-seksjon" aria-labelledby="siste-tittel" hidden>
+        <div class="seksjon__hode">
+          <h2 id="siste-tittel">Sist skjedd</h2>
+          <span class="merkelapp">fra GitHub</span>
+        </div>
+        <ul class="siste" id="siste"></ul>
+      </section>
+    </main>
+
+    <footer class="bunn">
+      <span>Laget av gjengen, for gjengen.</span>
+      <a href="https://github.com/ty4inv/ty4inv">Koden ligger på GitHub</a>
+    </footer>
+  </div>
+
+  <script src="prosjekter.js"></script>
+  <script>
+    (function () {
+      const REPO = "ty4inv/ty4inv";
+      const STATUS = { live: "Live", bygges: "Under bygging", ide: "Idé" };
+      const lokalt = location.protocol === "file:";
+
+      function el(tag, klasse, tekst) {
+        const e = document.createElement(tag);
+        if (klasse) e.className = klasse;
+        if (tekst) e.textContent = tekst;
+        return e;
+      }
+
+      // --- Prosjektkortene ---------------------------------------------------
+
+      const prosjekter = Array.isArray(window.TY4INV_PROSJEKTER) ? window.TY4INV_PROSJEKTER : [];
+      const rutenett = document.getElementById("prosjekter");
+
+      for (const p of prosjekter) {
+        const kort = el(p.lenke ? "a" : "div", "kort");
+        if (p.lenke) {
+          // Åpner du fila rett fra disken, finnes det ingen server som slår opp index.html.
+          kort.href = lokalt && p.lenke.endsWith("/") ? p.lenke + "index.html" : p.lenke;
+        }
+
+        const status = STATUS[p.status] ? p.status : "ide";
+        const topp = el("div", "kort__topp");
+        const ikon = el("span", "kort__ikon", p.ikon || "📦");
+        ikon.setAttribute("aria-hidden", "true");
+        topp.append(ikon, el("span", "status status--" + status, STATUS[status]));
+
+        kort.append(topp, el("h3", "", p.navn || "Uten navn"));
+        if (p.tekst) kort.append(el("p", "", p.tekst));
+        if (p.av) kort.append(el("span", "kort__av", "av " + p.av));
+
+        const li = el("li");
+        li.append(kort);
+        rutenett.append(li);
+      }
+
+      const ledig = el("a", "kort kort--ledig");
+      ledig.href = "https://github.com/" + REPO + "#lag-ditt-eget-prosjekt";
+      const pluss = el("span", "kort__pluss", "+");
+      pluss.setAttribute("aria-hidden", "true");
+      ledig.append(pluss, el("h3", "", "Ledig plass"), el("p", "", "Lag noe eget og legg det til her."));
+      const ledigLi = el("li");
+      ledigLi.append(ledig);
+      rutenett.append(ledigLi);
+
+      document.getElementById("prosjekter-antall").textContent =
+        prosjekter.length === 1 ? "1 prosjekt" : prosjekter.length + " prosjekter";
+
+      // --- Sist skjedd -------------------------------------------------------
+
+      const NOKKEL = "ty4inv-siste";
+      const TI_MINUTTER = 10 * 60 * 1000;
+
+      async function hentSiste() {
+        // GitHub tillater 60 oppslag i timen uten innlogging, så svaret huskes en stund.
+        try {
+          const lagret = JSON.parse(sessionStorage.getItem(NOKKEL));
+          if (lagret && Date.now() - lagret.hentet < TI_MINUTTER) return lagret.endringer;
+        } catch {}
+
+        const svar = await fetch("https://api.github.com/repos/" + REPO + "/commits?per_page=5", {
+          headers: { Accept: "application/vnd.github+json" },
+        });
+        if (!svar.ok) throw new Error("GitHub svarte " + svar.status);
+
+        const endringer = (await svar.json()).map((c) => ({
+          tekst: c.commit.message.split("\n")[0],
+          navn: c.commit.author.name,
+          tid: c.commit.author.date,
+          url: c.html_url,
+        }));
+
+        try {
+          sessionStorage.setItem(NOKKEL, JSON.stringify({ hentet: Date.now(), endringer }));
+        } catch {}
+        return endringer;
+      }
+
+      const relativ = new Intl.RelativeTimeFormat("nb", { numeric: "auto" });
+      const TRINN = [
+        ["year", 365 * 86400],
+        ["month", 30 * 86400],
+        ["week", 7 * 86400],
+        ["day", 86400],
+        ["hour", 3600],
+        ["minute", 60],
+      ];
+
+      function siden(iso) {
+        const sekunder = (new Date(iso) - Date.now()) / 1000;
+        for (const [enhet, lengde] of TRINN) {
+          if (Math.abs(sekunder) >= lengde) return relativ.format(Math.round(sekunder / lengde), enhet);
+        }
+        return "akkurat nå";
+      }
+
+      hentSiste()
+        .then((endringer) => {
+          if (!endringer.length) return;
+          const liste = document.getElementById("siste");
+          for (const e of endringer) {
+            const a = el("a");
+            a.href = e.url;
+            a.append(el("span", "siste__tekst", e.tekst), el("span", "siste__meta", e.navn + " · " + siden(e.tid)));
+            const li = el("li");
+            li.append(a);
+            liste.append(li);
+          }
+          document.getElementById("siste-seksjon").hidden = false;
+        })
+        .catch(() => {
+          // Uten svar fra GitHub blir seksjonen bare stående skjult.
+        });
+    })();
+  </script>
 </body>
 </html>
