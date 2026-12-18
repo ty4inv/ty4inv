@@ -53,10 +53,10 @@ Har du bare en idé, kan du legge den i `prosjekter.js` uten `lenke` og med `sta
 | `prosjekter.js` | Lista over prosjekter på forsiden. |
 | `felles/` | Felles stil (`stil.css`) og toppmeny (`topp.js`) som alle kan bruke. |
 | `mal/` | Tom side du kopierer når du skal lage noe nytt. |
-| `felles/gjengen.js` | Alle i gjengen med fornavn og fødselsdato. Brukes av bursdags- og historiesiden. |
+| `felles/gjengen.js` | Alle i gjengen med fornavn og fødselsdato. Brukes av historiesiden. |
 | `fly/` | Flystatus for pilotene. Animasjonen er på plass, men flydata mangler. |
 | `drone/` | Dronestatus med K/D-tavle for LK. Tallene ligger i `kd.js`. |
-| `bursdag/` | Bursdagsnedtelling. Henter bursdagene fra `felles/gjengen.js`. |
+| `bursdag/` | Den gamle bursdagssiden, ferdig bygget. Se [Bursdagssiden](#bursdagssiden). |
 | `historie/` | Tidsløypa til gjengen. Hendelsene ligger i `hendelser.js`. |
 | `memes/` | Meme-galleri. Bilder i `bilder/`, og lista i `memes.js`. |
 | `404.html` | Siden som vises når en adresse ikke finnes. |
@@ -64,6 +64,38 @@ Har du bare en idé, kan du legge den i `prosjekter.js` uten `lenke` og med `sta
 «Sist skjedd» på forsiden viser de fem siste commit-meldingene fra dette repoet, så skriv noe du tåler at alle ser.
 
 Vil du se siden lokalt før du pusher, kan du åpne `index.html` rett i nettleseren.
+
+### Bursdagssiden
+
+`bursdag/` er den gamle bursdagssiden, ferdig bygget. Kildekoden (Next.js) ligger i repoet `ty4bursdag`, så ikke rediger filene i `bursdag/` for hånd. Siden virker bare på selve nettsiden, ikke når du åpner fila rett i nettleseren.
+
+Skal noe endres, gjør du det i `ty4bursdag` og bygger på nytt:
+
+1. Bytt innholdet i `next.config.mjs` med dette:
+
+   ```js
+   const nextConfig = {
+     output: "export",
+     basePath: "/bursdag",
+     trailingSlash: true,
+     images: { loader: "custom", loaderFile: "./bildelaster.js" },
+   };
+
+   export default nextConfig;
+   ```
+
+2. Lag fila `bildelaster.js` ved siden av:
+
+   ```js
+   "use client";
+
+   export default function bildelaster({ src }) {
+     return "/bursdag" + src;
+   }
+   ```
+
+3. Kjør `npx pnpm@8 install --frozen-lockfile` og så `npx pnpm@8 build`.
+4. Bytt ut alt i `bursdag/` her med innholdet i mappa `out/`.
 
 ## Greit å vite
 
