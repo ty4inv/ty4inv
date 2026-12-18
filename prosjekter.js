@@ -24,6 +24,14 @@ window.TY4INV_PROSJEKTER = [
     lenke: "bursdag/",
     tekst: "Nedtelling til neste bursdag i gjengen.",
     av: "",
+    status: "live",
+  },
+  {
+    navn: "Historie",
+    ikon: "📜",
+    lenke: "historie/",
+    tekst: "Tidsløypa til gjengen, fra 2000 til i dag.",
+    av: "",
     status: "bygges",
   },
   {

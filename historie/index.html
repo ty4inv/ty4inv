@@ -1,0 +1,466 @@
+<!DOCTYPE html>
+<html lang="nb">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Historie – ty4inv</title>
+  <meta name="theme-color" content="#0d0f12">
+  <link rel="icon" href="../favicon.svg">
+  <link rel="stylesheet" href="../felles/stil.css">
+  <script src="../felles/topp.js" defer></script>
+  <style>
+    /* --- Oversikten: én prikk per hendelse, stablet på året den skjedde --- */
+
+    .oversikt {
+      padding: 1.25rem 1.25rem 1rem;
+    }
+
+    .oversikt__hode {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 0.25rem 1rem;
+    }
+
+    .plott {
+      display: flex;
+      align-items: stretch;
+      margin-top: 1.25rem;
+    }
+
+    .plott__aar {
+      flex: 1 1 0;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      min-width: 0;
+      padding: 0;
+      background: none;
+      border: 0;
+      border-radius: 6px;
+      color: inherit;
+      font: inherit;
+    }
+
+    button.plott__aar {
+      cursor: pointer;
+    }
+
+    button.plott__aar:hover {
+      background: var(--flate-2);
+    }
+
+    .plott__prikker {
+      display: flex;
+      flex-direction: column-reverse;
+      align-items: center;
+      gap: 3px;
+      min-height: 0.5rem;
+      padding-block: 4px 5px;
+    }
+
+    .plott__prikker i {
+      width: min(11px, 70%);
+      aspect-ratio: 1;
+      border-radius: 50%;
+      background: var(--farge);
+    }
+
+    .plott__etikett {
+      height: 1.6rem;
+      padding-top: 0.4rem;
+      border-top: 1px solid var(--kant);
+      font: 0.68rem/1 var(--mono);
+      color: var(--dempet);
+      /* Årstallet er bredere enn kolonnen på mobil, så det får stikke ut til sidene. */
+      display: flex;
+      justify-content: center;
+      white-space: nowrap;
+    }
+
+    .plott__aar:first-child .plott__etikett {
+      justify-content: flex-start;
+    }
+
+    .plott__aar:last-child .plott__etikett {
+      justify-content: flex-end;
+    }
+
+    .filter {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      margin-top: 0.75rem;
+    }
+
+    .filter button {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5em;
+      padding: 0.45em 0.8em;
+      background: var(--flate-2);
+      border: 1px solid var(--kant);
+      border-radius: 999px;
+      color: var(--tekst);
+      font: 0.85rem/1.2 var(--sans);
+      cursor: pointer;
+    }
+
+    .filter button::before {
+      content: "";
+      width: 0.6em;
+      height: 0.6em;
+      border-radius: 50%;
+      background: var(--farge);
+    }
+
+    .filter button:hover {
+      border-color: var(--dempet);
+    }
+
+    .filter button[aria-pressed="false"] {
+      background: none;
+      color: var(--dempet);
+      text-decoration: line-through;
+    }
+
+    .filter button[aria-pressed="false"]::before {
+      background: none;
+      box-shadow: inset 0 0 0 1.5px var(--graa);
+    }
+
+    .filter small {
+      font: 0.75rem var(--mono);
+      color: var(--dempet);
+    }
+
+    /* --- Selve tidsløypa --- */
+
+    .aar {
+      margin-top: 2.5rem;
+      scroll-margin-top: 1rem;
+    }
+
+    .aar__hode {
+      display: flex;
+      align-items: baseline;
+      gap: 1rem;
+      margin-bottom: 0.5rem;
+    }
+
+    .aar__hode h2 {
+      font: 700 clamp(2rem, 7vw, 2.75rem)/1 var(--mono);
+      letter-spacing: -0.04em;
+    }
+
+    .hendelser {
+      --dato: 4.6rem;
+      --spor: 1.75rem;
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+
+    .hendelse {
+      position: relative;
+      display: grid;
+      grid-template-columns: var(--dato) var(--spor) 1fr;
+      align-items: baseline;
+      padding-block: 0.55rem;
+    }
+
+    /* Streken som binder prikkene sammen. */
+    .hendelse::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      left: calc(var(--dato) + var(--spor) / 2 - 1px);
+      width: 2px;
+      background: var(--kant);
+    }
+
+    .hendelse:first-child::before {
+      top: 1.15rem;
+    }
+
+    .hendelse:last-child::before {
+      bottom: calc(100% - 1.15rem);
+    }
+
+    .hendelse__dato {
+      font: 0.8rem var(--mono);
+      color: var(--dempet);
+      white-space: nowrap;
+    }
+
+    .hendelse__prikk {
+      position: relative;
+      justify-self: center;
+      width: 0.7rem;
+      height: 0.7rem;
+      border-radius: 50%;
+      background: var(--farge);
+      box-shadow: 0 0 0 4px var(--bg);
+    }
+
+    .hendelse h3 {
+      display: flex;
+      gap: 0.45em;
+      font-size: 1rem;
+      font-weight: 600;
+      line-height: 1.35;
+    }
+
+    .hendelse h3 span {
+      flex: none;
+    }
+
+    .hendelse p {
+      margin-top: 0.15rem;
+      font-size: 0.95rem;
+      color: var(--dempet);
+    }
+
+    @media (max-width: 30rem) {
+      .hendelser {
+        --dato: 3.9rem;
+      }
+    }
+
+    .hopp {
+      margin-top: 2.5rem;
+      padding: 0.9rem 1.25rem;
+      border: 1px dashed var(--kant);
+      border-radius: var(--radius);
+      font: 0.8rem var(--mono);
+      color: var(--dempet);
+    }
+
+    .mangler {
+      margin-top: 3rem;
+    }
+  </style>
+</head>
+<body>
+  <ty4inv-topp></ty4inv-topp>
+
+  <main class="side">
+    <header class="tittel">
+      <h1>Historie</h1>
+      <p>Tidsløypa til gjengen. Alt som har skjedd siden 2000, år for år.</p>
+    </header>
+
+    <section class="boks oversikt" aria-labelledby="oversikt-tittel">
+      <div class="oversikt__hode">
+        <span class="merkelapp" id="oversikt-tittel">Tidsløypa</span>
+        <span class="merkelapp" id="oversikt-antall"></span>
+      </div>
+      <div class="plott" id="plott"></div>
+      <div class="filter" id="filter" role="group" aria-label="Vis eller skjul typer"></div>
+    </section>
+
+    <div id="lope"></div>
+
+    <div class="boks boks--stiplet mangler">
+      <p><span class="status status--bygges">Under bygging</span></p>
+      <p>Mangler det noe? Hytteturer, festivaler og alt annet legges til i <code>historie/hendelser.js</code>.</p>
+    </div>
+  </main>
+
+  <script src="../felles/gjengen.js"></script>
+  <script src="hendelser.js"></script>
+  <script>
+    (function () {
+      const FORSTE_AAR = 2000;
+      const typer = window.TY4INV_TYPER || {};
+      const ukjent = typer.annet || { navn: "Annet", ikon: "📌", farge: "#8791a0" };
+
+      function el(tag, klasse, tekst) {
+        const e = document.createElement(tag);
+        if (klasse) e.className = klasse;
+        if (tekst) e.textContent = tekst;
+        return e;
+      }
+
+      // "11.01.2001", "01.2001" eller "2001" -> { aar, mnd, dag }. Det som mangler, blir null.
+      function tolk(dato) {
+        const s = String(dato || "").trim();
+        let t;
+        let d = null;
+        if ((t = /^(\d{1,2})\.(\d{1,2})\.(\d{4})$/.exec(s))) d = { aar: +t[3], mnd: +t[2], dag: +t[1] };
+        else if ((t = /^(\d{1,2})\.(\d{4})$/.exec(s))) d = { aar: +t[2], mnd: +t[1], dag: null };
+        else if ((t = /^(\d{4})$/.exec(s))) d = { aar: +t[1], mnd: null, dag: null };
+        if (!d) return null;
+        if (d.mnd !== null && (d.mnd < 1 || d.mnd > 12)) return null;
+        if (d.dag !== null && (d.dag < 1 || d.dag > 31)) return null;
+        return d;
+      }
+
+      const dagOgMnd = new Intl.DateTimeFormat("nb-NO", { day: "numeric", month: "short" });
+      const bareMnd = new Intl.DateTimeFormat("nb-NO", { month: "long" });
+
+      function somDato(d) {
+        return new Date(d.aar, d.mnd - 1, d.dag || 1);
+      }
+
+      function datotekst(h) {
+        if (!h.d.mnd) return "";
+        if (!h.d.dag) return bareMnd.format(somDato(h.d));
+        if (h.til && h.til.dag) return dagOgMnd.formatRange(somDato(h.d), somDato(h.til));
+        return dagOgMnd.format(somDato(h.d));
+      }
+
+      // --- Samler fødsler og egne hendelser i én sortert liste ----------------
+
+      const fodsler = (window.TY4INV_GJENGEN || [])
+        .filter((p) => p && p.navn && p.fodt)
+        .map((p) => ({ dato: p.fodt, type: "fodt", tittel: p.navn + " blir født" }));
+
+      const alle = fodsler
+        .concat(window.TY4INV_HENDELSER || [])
+        .map((h) => ({
+          d: tolk(h.dato),
+          til: h.til ? tolk(h.til) : null,
+          type: typer[h.type] ? h.type : "annet",
+          tittel: h.tittel,
+          tekst: h.tekst,
+        }))
+        .filter((h) => h.d && h.tittel)
+        .sort((a, b) => a.d.aar - b.d.aar || (a.d.mnd || 0) - (b.d.mnd || 0) || (a.d.dag || 0) - (b.d.dag || 0));
+
+      function type(h) {
+        return typer[h.type] || ukjent;
+      }
+
+      const iAar = new Date().getFullYear();
+      const fra = Math.min(FORSTE_AAR, ...alle.map((h) => h.d.aar));
+      const til = Math.max(iAar, ...alle.map((h) => h.d.aar));
+
+      // Typene som faktisk er i bruk, i den rekkefølgen de står i TY4INV_TYPER.
+      const brukt = Object.keys(typer).filter((t) => alle.some((h) => h.type === t));
+      if (!brukt.includes("annet") && alle.some((h) => h.type === "annet")) brukt.push("annet");
+      const skjult = new Set();
+
+      // --- Tegning ------------------------------------------------------------
+
+      const plott = document.getElementById("plott");
+      const lope = document.getElementById("lope");
+      const filter = document.getElementById("filter");
+
+      function antallTekst(n) {
+        return n === 1 ? "1 hendelse" : n + " hendelser";
+      }
+
+      function byggFilter() {
+        for (const t of brukt) {
+          const knapp = el("button");
+          knapp.type = "button";
+          knapp.style.setProperty("--farge", (typer[t] || ukjent).farge);
+          knapp.setAttribute("aria-pressed", "true");
+          knapp.append(el("span", "", (typer[t] || ukjent).navn), el("small", "", String(alle.filter((h) => h.type === t).length)));
+          knapp.addEventListener("click", () => {
+            if (skjult.has(t)) skjult.delete(t);
+            else skjult.add(t);
+            knapp.setAttribute("aria-pressed", String(!skjult.has(t)));
+            tegn();
+          });
+          filter.append(knapp);
+        }
+        filter.hidden = brukt.length < 2;
+      }
+
+      function tegnPlott(synlige) {
+        const kolonner = [];
+        for (let aar = fra; aar <= til; aar++) {
+          const her = synlige.filter((h) => h.d.aar === aar);
+          const kolonne = el(her.length ? "button" : "div", "plott__aar");
+          if (her.length) {
+            kolonne.type = "button";
+            kolonne.setAttribute("aria-label", aar + ": " + antallTekst(her.length));
+            kolonne.addEventListener("click", () => {
+              const rolig = matchMedia("(prefers-reduced-motion: reduce)").matches;
+              document.getElementById("aar-" + aar).scrollIntoView({ behavior: rolig ? "auto" : "smooth" });
+            });
+          }
+
+          const prikker = el("span", "plott__prikker");
+          for (const h of her) {
+            const prikk = el("i");
+            prikk.style.setProperty("--farge", type(h).farge);
+            prikker.append(prikk);
+          }
+
+          // Årstall på hvert femte år, pluss første og siste.
+          const visTall = aar === fra || aar === til || (aar % 5 === 0 && aar - fra > 1 && til - aar > 1);
+          const etikett = el("span", "plott__etikett");
+          etikett.setAttribute("aria-hidden", "true");
+          if (visTall) etikett.append(el("span", "", String(aar)));
+
+          kolonne.append(prikker, etikett);
+          kolonner.push(kolonne);
+        }
+        plott.replaceChildren(...kolonner);
+      }
+
+      function tegnLope(synlige) {
+        const deler = [];
+        let forrige = null;
+
+        for (const aar of [...new Set(synlige.map((h) => h.d.aar))]) {
+          // Sier fra om årene det ikke er lagt inn noe i.
+          if (forrige !== null && aar - forrige > 1) {
+            const tomme = aar - forrige === 2 ? String(forrige + 1) : forrige + 1 + "–" + (aar - 1);
+            deler.push(el("p", "hopp", tomme + " · ingenting lagt inn ennå"));
+          }
+          forrige = aar;
+
+          const her = synlige.filter((h) => h.d.aar === aar);
+          const seksjon = el("section", "aar");
+          seksjon.id = "aar-" + aar;
+
+          const hode = el("div", "aar__hode");
+          hode.append(el("h2", "", String(aar)), el("span", "merkelapp", antallTekst(her.length)));
+
+          const liste = el("ol", "hendelser");
+          for (const h of her) {
+            const li = el("li", "hendelse");
+            li.style.setProperty("--farge", type(h).farge);
+
+            const tittel = el("h3");
+            const ikon = el("span", "", type(h).ikon);
+            ikon.setAttribute("aria-hidden", "true");
+            tittel.append(ikon, h.tittel);
+
+            const innhold = el("div");
+            innhold.append(tittel);
+            if (h.tekst) innhold.append(el("p", "", h.tekst));
+
+            li.append(el("span", "hendelse__dato", datotekst(h)), el("span", "hendelse__prikk"), innhold);
+            liste.append(li);
+          }
+
+          seksjon.append(hode, liste);
+          deler.push(seksjon);
+        }
+
+        if (!deler.length) {
+          deler.push(el("p", "hopp", alle.length ? "Ingenting å vise. Slå på en av typene over." : "Ingenting er lagt inn ennå."));
+        }
+        lope.replaceChildren(...deler);
+      }
+
+      function tegn() {
+        const synlige = alle.filter((h) => !skjult.has(h.type));
+        document.getElementById("oversikt-antall").textContent = antallTekst(synlige.length) + " · " + fra + "–" + til;
+        tegnPlott(synlige);
+        tegnLope(synlige);
+      }
+
+      byggFilter();
+      tegn();
+    })();
+  </script>
+</body>
+</html>

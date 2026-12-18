@@ -4,71 +4,179 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Flystatus – ty4inv</title>
-  <meta name="theme-color" content="#0d0f12">
+  <meta name="theme-color" content="#ffffff">
   <link rel="icon" href="../favicon.svg">
   <link rel="stylesheet" href="../felles/stil.css">
   <script src="../felles/topp.js" defer></script>
   <style>
-    .tavle {
-      overflow-x: auto;
-      background: #08090b;
+    /* Flysiden er hvit og grønn, så den bytter ut fargene fra felles/stil.css. */
+    :root {
+      color-scheme: light;
+      --bg: #ffffff;
+      --flate: #f4f9f6;
+      --flate-2: #e6f2eb;
+      --kant: #d0e2d8;
+      --tekst: #10241b;
+      --dempet: #53695e;
+      --aksent: #007a4d;
+      --gul: #8a5a00;
+      --graa: #66796f;
+
+      --fly-gronn: #0a7d4f;
+      --fly-strek: #0b3d2e;
+    }
+
+    .pilot + .pilot {
+      margin-top: 2rem;
+    }
+
+    .pilot__hode {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem 1rem;
+      margin-bottom: 0.75rem;
+    }
+
+    .pilot__hode h2 {
+      font-size: 1.5rem;
+      letter-spacing: -0.02em;
+    }
+
+    .status--fly {
+      --farge: var(--aksent);
+    }
+
+    /* --- Scenen: himmel, skyer, rullebane og fly --------------------------- */
+
+    .scene {
+      position: relative;
+      aspect-ratio: 16 / 7;
+      min-height: 15rem;
+      width: 100%;
+      overflow: hidden;
+      background: linear-gradient(#ffffff 35%, #e9f6ef);
       border: 1px solid var(--kant);
       border-radius: var(--radius);
     }
 
-    .tavle table {
+    .scene__sky {
+      position: absolute;
+      top: 0;
+      left: 0;
+      fill: #ffffff;
+      stroke: #c9dfd3;
+      stroke-width: 2;
+      will-change: transform;
+    }
+
+    .scene__bakke {
+      position: absolute;
+      inset: auto 0 0 0;
+      height: 24%;
+      background: #c4e6d2;
+      border-top: 2px solid #8fcaa9;
+      will-change: transform;
+    }
+
+    .scene__bane {
+      position: absolute;
+      inset: 34% 0 30% 0;
+      background: #74827b;
+    }
+
+    .scene__stripe {
+      position: absolute;
+      inset: 50% 0 auto 0;
+      height: 3px;
+      translate: 0 -50%;
+      background: repeating-linear-gradient(90deg, #ffffff 0 36px, transparent 36px 72px);
+    }
+
+    .scene__fly {
+      position: absolute;
+      left: 20%;
+      bottom: 12.5%;
+      width: clamp(9.5rem, 30%, 17rem);
+      transform-origin: 58% 80%;
+      will-change: transform;
+    }
+
+    .scene__fly svg {
+      display: block;
       width: 100%;
-      border-collapse: collapse;
-      font-family: var(--mono);
-      white-space: nowrap;
+      overflow: visible;
     }
 
-    .tavle th,
-    .tavle td {
-      padding: 0.9rem 1.25rem;
-      text-align: left;
+    .fly__hjul {
+      transition: opacity 0.4s;
     }
 
-    .tavle thead th {
-      border-bottom: 1px solid var(--kant);
-      font-size: 0.72rem;
-      font-weight: 600;
-      letter-spacing: 0.1em;
-      text-transform: uppercase;
-      color: var(--dempet);
+    .scene[data-hjul="inne"] .fly__hjul {
+      opacity: 0;
     }
 
-    .tavle tbody th,
-    .tavle tbody td {
-      font-size: 1rem;
-      font-weight: 600;
-      letter-spacing: 0.06em;
-      text-transform: uppercase;
-      color: var(--gul);
+    .fly__blad {
+      transform-box: fill-box;
+      transform-origin: center;
     }
 
-    .tavle tbody tr + tr > * {
-      border-top: 1px solid var(--kant);
+    .fly__skive {
+      opacity: 0;
+      transition: opacity 0.3s;
     }
 
-    .tavle .tom {
+    .scene[data-motor="paa"] .fly__blad {
+      animation: blad 0.09s linear infinite;
+    }
+
+    .scene[data-motor="paa"] .fly__skive {
+      opacity: 0.16;
+    }
+
+    @keyframes blad {
+      50% { transform: scaleY(0.12); }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .scene[data-motor="paa"] .fly__blad { animation: none; }
+      .fly__hjul { transition: none; }
+    }
+
+    /* --- Testknappene ------------------------------------------------------ */
+
+    .test {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.6rem;
+      margin-top: 0.75rem;
+    }
+
+    .test button {
+      padding: 0.55em 1.1em;
+      background: var(--bg);
+      border: 1.5px solid var(--aksent);
+      border-radius: 999px;
+      color: var(--aksent);
+      font: 600 0.9rem/1.2 var(--sans);
+      cursor: pointer;
+    }
+
+    .test button:hover:not(:disabled) {
+      background: var(--aksent);
+      color: #ffffff;
+    }
+
+    .test button:disabled {
+      border-color: var(--kant);
       color: var(--graa);
-    }
-
-    @media (max-width: 30rem) {
-      .tavle th,
-      .tavle td {
-        padding: 0.75rem 0.65rem;
-      }
-
-      .tavle tbody th,
-      .tavle tbody td {
-        font-size: 0.85rem;
-      }
+      cursor: default;
     }
 
     .merknad {
-      margin-top: 1.5rem;
+      margin-top: 2.5rem;
     }
   </style>
 </head>
@@ -81,38 +189,231 @@
       <p>Hvor er pilotene våre akkurat nå?</p>
     </header>
 
-    <!-- Skjelett: radene under er plassholdere til siden får en ekte datakilde. -->
-    <div class="tavle">
-      <table>
-        <thead>
-          <tr>
-            <th scope="col">Pilot</th>
-            <th scope="col">Fra</th>
-            <th scope="col">Til</th>
-            <th scope="col">Status</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr>
-            <th scope="row">Pilot 1</th>
-            <td class="tom">– – –</td>
-            <td class="tom">– – –</td>
-            <td class="tom">Ingen data</td>
-          </tr>
-          <tr>
-            <th scope="row">Pilot 2</th>
-            <td class="tom">– – –</td>
-            <td class="tom">– – –</td>
-            <td class="tom">Ingen data</td>
-          </tr>
-        </tbody>
-      </table>
-    </div>
+    <div id="piloter"></div>
 
     <div class="boks boks--stiplet merknad">
       <p><span class="status status--bygges">Under bygging</span></p>
-      <p>Tavla er bare et skjelett og viser ingen ekte flyvninger ennå. Den som vil bygge den ferdig, finner koden i <code>fly/index.html</code>.</p>
+      <p>Siden har ingen flydata ennå, så den vet ikke hvor noen er. Knappene er bare til for å teste animasjonen. Koden ligger i <code>fly/index.html</code>.</p>
     </div>
   </main>
+
+  <!-- Én slik blokk lages per pilot. -->
+  <template id="pilot-mal">
+    <section class="pilot">
+      <div class="pilot__hode">
+        <h2></h2>
+        <span class="status" role="status"></span>
+      </div>
+
+      <div class="scene" data-motor="av" data-hjul="ute" aria-hidden="true">
+        <svg class="scene__sky" viewBox="0 0 120 62"><path d="M30 58h62a16 16 0 0 0 2-32 24 24 0 0 0-46-8 22 22 0 0 0-18 40z"/></svg>
+        <svg class="scene__sky" viewBox="0 0 120 62"><path d="M30 58h62a16 16 0 0 0 2-32 24 24 0 0 0-46-8 22 22 0 0 0-18 40z"/></svg>
+        <svg class="scene__sky" viewBox="0 0 120 62"><path d="M30 58h62a16 16 0 0 0 2-32 24 24 0 0 0-46-8 22 22 0 0 0-18 40z"/></svg>
+        <svg class="scene__sky" viewBox="0 0 120 62"><path d="M30 58h62a16 16 0 0 0 2-32 24 24 0 0 0-46-8 22 22 0 0 0-18 40z"/></svg>
+
+        <div class="scene__bakke">
+          <div class="scene__bane"><div class="scene__stripe"></div></div>
+        </div>
+
+        <div class="scene__fly">
+          <svg viewBox="0 0 240 76">
+            <!-- Hale -->
+            <path d="M30 44 16 12h24l34 28z" fill="var(--fly-gronn)" stroke="var(--fly-strek)" stroke-width="2.5" stroke-linejoin="round"/>
+            <rect x="4" y="7" width="50" height="7" rx="3.5" fill="var(--fly-strek)"/>
+
+            <!-- Hjul -->
+            <g class="fly__hjul">
+              <path d="M136 60v8M200 60v8" stroke="var(--fly-strek)" stroke-width="2.5" stroke-linecap="round"/>
+              <circle cx="136" cy="69.5" r="5" fill="var(--fly-strek)"/>
+              <circle cx="200" cy="70" r="4.5" fill="var(--fly-strek)"/>
+            </g>
+
+            <!-- Kropp -->
+            <path d="M26 46c26-6 42-9 64-9h98c20 0 38 6 42 14-4 8-22 11-42 11H82c-24 0-42-6-56-12z" fill="#ffffff" stroke="var(--fly-strek)" stroke-width="2.5" stroke-linejoin="round"/>
+            <path d="M54 55h156" stroke="var(--fly-gronn)" stroke-width="3.5" stroke-linecap="round"/>
+
+            <!-- Vinduer -->
+            <path d="M203 43h10c5 1 9 3 11 6h-21z" fill="var(--fly-strek)"/>
+            <g fill="var(--fly-strek)">
+              <rect x="82" y="43.5" width="5" height="5.5" rx="1.5"/>
+              <rect x="92" y="43.5" width="5" height="5.5" rx="1.5"/>
+              <rect x="102" y="43.5" width="5" height="5.5" rx="1.5"/>
+              <rect x="180" y="43.5" width="5" height="5.5" rx="1.5"/>
+              <rect x="190" y="43.5" width="5" height="5.5" rx="1.5"/>
+            </g>
+
+            <!-- Vinge og motor -->
+            <rect x="106" y="30.5" width="58" height="7" rx="3.5" fill="var(--fly-strek)"/>
+            <rect x="114" y="38" width="56" height="13" rx="6.5" fill="#ffffff" stroke="var(--fly-strek)" stroke-width="2.5"/>
+
+            <!-- Propell -->
+            <ellipse class="fly__skive" cx="174" cy="44.5" rx="3.5" ry="19" fill="var(--fly-strek)"/>
+            <rect class="fly__blad" x="172.5" y="26" width="3" height="37" rx="1.5" fill="var(--fly-strek)"/>
+            <circle cx="174" cy="44.5" r="3.2" fill="var(--fly-gronn)" stroke="var(--fly-strek)" stroke-width="1.5"/>
+          </svg>
+        </div>
+      </div>
+
+      <div class="test">
+        <span class="merkelapp">Test animasjonen</span>
+        <button type="button" data-maal="lufta">Ta av</button>
+        <button type="button" data-maal="bakken" disabled>Land</button>
+      </div>
+    </section>
+  </template>
+
+  <script>
+    (function () {
+      // Pilotene som får hver sin scene. Legg til flere navn her.
+      const PILOTER = ["Kristoffer"];
+
+      const FASER = { bakken: "På bakken", letter: "Letter", lufta: "I lufta", lander: "Lander" };
+      const rolig = matchMedia("(prefers-reduced-motion: reduce)");
+
+      // Hvor skyene står når siden åpnes: plass bortover og nedover (0–1), bredde og hvor nær de er.
+      const SKYER = [
+        { x: 0.06, y: 0.12, bredde: 0.15, naer: 0.35 },
+        { x: 0.38, y: 0.34, bredde: 0.11, naer: 0.6 },
+        { x: 0.66, y: 0.08, bredde: 0.19, naer: 0.25 },
+        { x: 0.9, y: 0.44, bredde: 0.09, naer: 0.85 },
+      ];
+
+      function nermere(verdi, maal, dt, treghet) {
+        return verdi + (maal - verdi) * (1 - Math.exp(-dt / treghet));
+      }
+
+      function lagPilot(navn) {
+        const rot = document.getElementById("pilot-mal").content.firstElementChild.cloneNode(true);
+        const scene = rot.querySelector(".scene");
+        const fly = rot.querySelector(".scene__fly");
+        const bakke = rot.querySelector(".scene__bakke");
+        const stripe = rot.querySelector(".scene__stripe");
+        const skyer = [...rot.querySelectorAll(".scene__sky")];
+        const merke = rot.querySelector(".status");
+        const knapper = [...rot.querySelectorAll(".test button")];
+
+        rot.querySelector("h2").textContent = navn;
+
+        // Alt som beveger seg, styres av disse tallene.
+        //   maal   "bakken" eller "lufta": dit flyet er på vei.
+        //   fart   0 = står stille, 1 = full fart.
+        //   hoyde  0 = på rullebanen, 1 = oppe i lufta.
+        const t = { maal: "bakken", fart: 0, hoyde: 0, stig: 0, vinkel: 0, strekning: 0, tid: 0, testet: false };
+        let forrige = null;
+        let gaar = false;
+
+        function fase() {
+          if (t.maal === "lufta") return t.hoyde > 0.97 ? "lufta" : "letter";
+          return t.hoyde < 0.003 && t.fart < 0.02 ? "bakken" : "lander";
+        }
+
+        function tegn() {
+          const b = scene.clientWidth;
+          const h = scene.clientHeight;
+          const f = fase();
+
+          const dupp = f === "lufta" && !rolig.matches ? Math.sin(t.tid * 1.3) * h * 0.012 : 0;
+          fly.style.transform = "translateY(" + (-t.hoyde * h * 0.4 + dupp).toFixed(1) + "px) rotate(" + t.vinkel.toFixed(2) + "deg)";
+          bakke.style.transform = "translateY(" + (t.hoyde * (bakke.offsetHeight + 4)).toFixed(1) + "px)";
+          stripe.style.backgroundPositionX = (-t.strekning % 72).toFixed(1) + "px";
+
+          skyer.forEach((sky, i) => {
+            const s = SKYER[i];
+            const bredde = s.bredde * b;
+            const felt = b + bredde;
+            // Skyene går rundt: ut til venstre og inn igjen fra høyre.
+            const x = ((((s.x * felt - t.strekning * s.naer) % felt) + felt) % felt) - bredde;
+            const y = s.y * h + t.hoyde * h * 0.2 * s.naer;
+            sky.style.width = bredde.toFixed(1) + "px";
+            sky.style.transform = "translate(" + x.toFixed(1) + "px," + y.toFixed(1) + "px)";
+          });
+
+          scene.dataset.motor = t.maal === "lufta" || t.fart > 0.02 ? "paa" : "av";
+          scene.dataset.hjul = t.hoyde > 0.35 ? "inne" : "ute";
+
+          // Teksten røres bare når den endrer seg, så skjermlesere ikke leser den opp i ett sett.
+          const tekst = t.testet ? "Test: " + FASER[f].toLowerCase() : "Ingen data ennå";
+          if (merke.textContent !== tekst) {
+            merke.textContent = tekst;
+            merke.className = "status" + (t.testet ? " status--fly" : "");
+          }
+          knapper.forEach((k) => {
+            const av = k.dataset.maal === t.maal;
+            if (k.disabled !== av) k.disabled = av;
+          });
+        }
+
+        function steg(naa) {
+          const dt = forrige === null ? 0 : Math.min(0.05, (naa - forrige) / 1000);
+          forrige = naa;
+          t.tid += dt;
+
+          // Farten: gass ved avgang, rolig innflyging, og brems når hjulene er nede.
+          let fartsmaal = 1;
+          if (t.maal === "bakken") fartsmaal = t.hoyde > 0.003 ? 0.6 : 0;
+          t.fart = nermere(t.fart, fartsmaal, dt, t.maal === "bakken" && t.hoyde <= 0.003 ? 0.9 : 1.3);
+          if (fartsmaal === 0 && t.fart < 0.004) t.fart = 0;
+
+          // Høyden: flyet letter først når farten er høy nok, og er dempet så det ikke spretter.
+          const hoydemaal = t.maal === "lufta" && t.fart > 0.62 ? 1 : t.maal === "lufta" ? t.hoyde : 0;
+          t.stig += (3.2 * (hoydemaal - t.hoyde) - 3.6 * t.stig) * dt;
+          t.hoyde = Math.max(0, t.hoyde + t.stig * dt);
+          if (t.maal === "bakken" && t.hoyde < 0.003) {
+            t.hoyde = 0;
+            t.stig = 0;
+          }
+
+          // Nesa: opp når flyet stiger, litt ned på vei ned, og løftet igjen rett før landing.
+          let vinkelmaal = t.stig > 0 ? -t.stig * 22 : -t.stig * 9;
+          if (t.maal === "bakken" && t.hoyde > 0 && t.hoyde < 0.22) vinkelmaal = -5;
+          t.vinkel = nermere(t.vinkel, Math.max(-13, Math.min(6, vinkelmaal)), dt, 0.3);
+
+          t.strekning += t.fart * scene.clientWidth * 0.5 * dt;
+
+          tegn();
+
+          if (fase() === "bakken" && Math.abs(t.vinkel) < 0.05) {
+            t.vinkel = 0;
+            gaar = false;
+            forrige = null;
+            tegn();
+            return;
+          }
+          requestAnimationFrame(steg);
+        }
+
+        // Kall denne når ekte flydata er på plass: settMaal("lufta") eller settMaal("bakken").
+        function settMaal(maal) {
+          t.maal = maal;
+          if (rolig.matches) {
+            // Uten animasjon hopper flyet rett dit det skal.
+            t.fart = maal === "lufta" ? 1 : 0;
+            t.hoyde = maal === "lufta" ? 1 : 0;
+            t.stig = 0;
+            t.vinkel = 0;
+            tegn();
+            return;
+          }
+          if (!gaar) {
+            gaar = true;
+            requestAnimationFrame(steg);
+          }
+        }
+
+        knapper.forEach((knapp) =>
+          knapp.addEventListener("click", () => {
+            t.testet = true;
+            settMaal(knapp.dataset.maal);
+          })
+        );
+
+        new ResizeObserver(tegn).observe(scene);
+        document.getElementById("piloter").append(rot);
+        tegn();
+      }
+
+      PILOTER.forEach(lagPilot);
+    })();
+  </script>
 </body>
 </html>

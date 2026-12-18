@@ -106,10 +106,6 @@
       font: 0.8rem var(--mono);
       color: var(--dempet);
     }
-
-    .merknad {
-      margin-top: 2.5rem;
-    }
   </style>
 </head>
 <body>
@@ -140,17 +136,11 @@
     </section>
 
     <div class="boks boks--stiplet" id="tom" hidden>
-      <p>Ingen bursdager er lagt inn ennå. Legg dem til i <code>bursdag/bursdager.js</code>.</p>
-    </div>
-
-    <!-- Slett denne boksen når de ekte bursdagene er lagt inn. -->
-    <div class="boks boks--stiplet merknad">
-      <p><span class="status status--bygges">Under bygging</span></p>
-      <p>Navnene over er eksempler. Bytt dem ut med gjengen i <code>bursdag/bursdager.js</code>.</p>
+      <p>Ingen bursdager er lagt inn ennå. Legg dem til i <code>felles/gjengen.js</code>.</p>
     </div>
   </main>
 
-  <script src="bursdager.js"></script>
+  <script src="../felles/gjengen.js"></script>
   <script>
     (function () {
       const DOGN = 24 * 60 * 60 * 1000;
@@ -181,8 +171,8 @@
 
       function beregn(naa) {
         const iDag = midnatt(naa);
-        return (window.TY4INV_BURSDAGER || [])
-          .map((p) => ({ navn: p.navn, b: tolk(p.dato) }))
+        return (window.TY4INV_GJENGEN || [])
+          .map((p) => ({ navn: p.navn, b: tolk(p.fodt) }))
           .filter((p) => p.navn && p.b)
           .map((p) => {
             const dag = nesteDag(p.b, iDag);

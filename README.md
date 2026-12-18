@@ -53,8 +53,10 @@ Har du bare en idé, kan du legge den i `prosjekter.js` uten `lenke` og med `sta
 | `prosjekter.js` | Lista over prosjekter på forsiden. |
 | `felles/` | Felles stil (`stil.css`) og toppmeny (`topp.js`) som alle kan bruke. |
 | `mal/` | Tom side du kopierer når du skal lage noe nytt. |
-| `fly/` | Flystatus for pilotene. Bare et skjelett foreløpig. |
-| `bursdag/` | Bursdagsnedtelling. Bursdagene ligger i `bursdager.js`. |
+| `felles/gjengen.js` | Alle i gjengen med fornavn og fødselsdato. Brukes av bursdags- og historiesiden. |
+| `fly/` | Flystatus for pilotene. Animasjonen er på plass, men flydata mangler. |
+| `bursdag/` | Bursdagsnedtelling. Henter bursdagene fra `felles/gjengen.js`. |
+| `historie/` | Tidsløypa til gjengen. Hendelsene ligger i `hendelser.js`. |
 | `memes/` | Meme-galleri. Bilder i `bilder/`, og lista i `memes.js`. |
 | `404.html` | Siden som vises når en adresse ikke finnes. |
 
