@@ -1,0 +1,533 @@
+<!DOCTYPE html>
+<html lang="nb">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Dronestatus – ty4inv</title>
+  <meta name="theme-color" content="#0d0f12">
+  <link rel="icon" href="../favicon.svg">
+  <link rel="stylesheet" href="../felles/stil.css">
+  <script src="../felles/topp.js" defer></script>
+  <style>
+    :root {
+      --drone-kropp: #8fa06c;
+      --drone-lys: #dfe7cf;
+      --drone-mork: #1a2016;
+      --rod: #ff7b72;
+    }
+
+    .pilot__hode {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem 1rem;
+      margin-bottom: 0.75rem;
+    }
+
+    .pilot__hode h2 {
+      font-size: 1.5rem;
+      letter-spacing: -0.02em;
+    }
+
+    .status--drone {
+      --farge: var(--aksent);
+    }
+
+    /* --- K/D-tavla --------------------------------------------------------- */
+
+    .kd {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 0.75rem;
+      margin: 0 0 0.75rem;
+    }
+
+    .kd > div {
+      container-type: inline-size;
+      display: grid;
+      gap: 0.6rem;
+      padding: 1rem clamp(0.75rem, 3vw, 1.25rem) 1.1rem;
+      background: var(--flate);
+      border: 1px solid var(--kant);
+      border-radius: var(--radius);
+    }
+
+    /* Skriften krymper når tallene blir lange, så de alltid får plass på én linje.
+       --tegn er antall tegn i det lengste tallet og settes av skriptet. */
+    .kd dd {
+      margin: 0;
+      font: 700 min(clamp(1.6rem, 7.5vw, 3.25rem), calc(100cqi / (var(--tegn, 4) * 0.6)))/1 var(--mono);
+      font-variant-numeric: tabular-nums;
+      letter-spacing: -0.03em;
+      white-space: nowrap;
+    }
+
+    .kd__k dd {
+      color: var(--aksent);
+    }
+
+    .kd__d dd {
+      color: var(--rod);
+    }
+
+    /* --- Scenen: natt, åser, landingsplass og drone ------------------------- */
+
+    .scene {
+      position: relative;
+      aspect-ratio: 16 / 7;
+      min-height: 15rem;
+      width: 100%;
+      overflow: hidden;
+      background:
+        radial-gradient(2px 2px at 9% 25%, #c9d3df 50%, transparent 55%),
+        radial-gradient(1.5px 1.5px at 27% 19%, #c9d3df 50%, transparent 55%),
+        radial-gradient(2px 2px at 41% 30%, #9aa6b4 50%, transparent 55%),
+        radial-gradient(1.5px 1.5px at 52% 11%, #c9d3df 50%, transparent 55%),
+        radial-gradient(2px 2px at 72% 26%, #9aa6b4 50%, transparent 55%),
+        radial-gradient(1.5px 1.5px at 81% 18%, #c9d3df 50%, transparent 55%),
+        radial-gradient(1.5px 1.5px at 94% 34%, #9aa6b4 50%, transparent 55%),
+        linear-gradient(#090c11 25%, #12231c);
+      border: 1px solid var(--kant);
+      border-radius: var(--radius);
+    }
+
+    /* Åsene er ett bilde som gjentas bortover, så de kan rulle uten skjøter. */
+    .scene__aas {
+      position: absolute;
+      inset: auto 0 0 0;
+      background-repeat: repeat-x;
+      background-size: 480px 100%;
+      will-change: transform, background-position;
+    }
+
+    .scene__aas--bak {
+      height: 58%;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 480 100' preserveAspectRatio='none'%3E%3Cpath d='M0 40Q60 5 120 30T240 26T360 34T480 40V100H0z' fill='%2314261e'/%3E%3C/svg%3E");
+    }
+
+    .scene__aas--foran {
+      height: 42%;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 480 100' preserveAspectRatio='none'%3E%3Cpath d='M0 34Q40 8 80 30T200 22T320 36T480 34V100H0z' fill='%231b3428'/%3E%3C/svg%3E");
+    }
+
+    .scene__bakke {
+      position: absolute;
+      inset: auto 0 0 0;
+      height: 20%;
+      background: #0b130f;
+      border-top: 2px solid #2b4537;
+      will-change: transform;
+    }
+
+    .scene__plass {
+      position: absolute;
+      top: -4px;
+      left: 50%;
+      translate: -50% 0;
+      width: clamp(10rem, 32%, 17rem);
+      height: 6px;
+      border-radius: 3px;
+      background: #4b5f53;
+    }
+
+    .scene__plass::before,
+    .scene__plass::after {
+      content: "";
+      position: absolute;
+      top: -1px;
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--aksent);
+      box-shadow: 0 0 10px 2px rgb(125 251 107 / 0.45);
+    }
+
+    .scene__plass::before { left: -4px; }
+    .scene__plass::after { right: -4px; }
+
+    .scene__drone {
+      position: absolute;
+      left: 50%;
+      bottom: 20%;
+      translate: -50% 0;
+      width: clamp(8.5rem, 24%, 13rem);
+      transform-origin: 50% 48%;
+      will-change: transform;
+    }
+
+    .scene__drone svg {
+      display: block;
+      width: 100%;
+      overflow: visible;
+    }
+
+    .drone__blad {
+      transform-box: fill-box;
+      transform-origin: center;
+    }
+
+    .drone__skive {
+      opacity: 0;
+    }
+
+    .scene[data-motor="paa"] .drone__lampe {
+      animation: blink 1.1s steps(1, end) infinite;
+    }
+
+    @keyframes blink {
+      50% { opacity: 0.15; }
+    }
+
+    /* Rammen og tallene som ligger over bildet. */
+    .scene__hjorne {
+      position: absolute;
+      width: 16px;
+      height: 16px;
+      border: 2px solid rgb(125 251 107 / 0.5);
+    }
+
+    .scene__hjorne:nth-of-type(1) { top: 12px; left: 12px; border-right: 0; border-bottom: 0; }
+    .scene__hjorne:nth-of-type(2) { top: 12px; right: 12px; border-left: 0; border-bottom: 0; }
+    .scene__hjorne:nth-of-type(3) { bottom: 12px; left: 12px; border-right: 0; border-top: 0; }
+    .scene__hjorne:nth-of-type(4) { bottom: 12px; right: 12px; border-left: 0; border-top: 0; }
+
+    .scene__tall {
+      position: absolute;
+      top: 22px;
+      font: 600 0.72rem/1 var(--mono);
+      letter-spacing: 0.08em;
+      color: rgb(125 251 107 / 0.8);
+    }
+
+    .scene__tall--hoyde { left: 24px; }
+    .scene__tall--fart { right: 24px; }
+
+    @media (prefers-reduced-motion: reduce) {
+      .scene[data-motor="paa"] .drone__lampe { animation: none; }
+    }
+
+    /* --- Testknappene ------------------------------------------------------ */
+
+    .test {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.6rem;
+      margin-top: 0.75rem;
+    }
+
+    .test button {
+      padding: 0.55em 1.1em;
+      background: none;
+      border: 1.5px solid var(--aksent);
+      border-radius: 999px;
+      color: var(--aksent);
+      font: 600 0.9rem/1.2 var(--sans);
+      cursor: pointer;
+    }
+
+    .test button:hover:not(:disabled) {
+      background: var(--aksent);
+      color: var(--bg);
+    }
+
+    .test button:disabled {
+      border-color: var(--kant);
+      color: var(--graa);
+      cursor: default;
+    }
+
+    .merknad {
+      margin-top: 2.5rem;
+    }
+  </style>
+</head>
+<body>
+  <ty4inv-topp></ty4inv-topp>
+
+  <main class="side">
+    <header class="tittel">
+      <h1>Dronestatus</h1>
+      <p id="ingress"></p>
+    </header>
+
+    <section class="pilot">
+      <div class="pilot__hode">
+        <h2 id="navn"></h2>
+        <span class="status" id="status" role="status"></span>
+      </div>
+
+      <dl class="kd">
+        <div class="kd__k"><dt class="merkelapp">K</dt><dd id="k">0</dd></div>
+        <div class="kd__d"><dt class="merkelapp">D</dt><dd id="d">0</dd></div>
+        <div><dt class="merkelapp">K/D</dt><dd id="forhold">–</dd></div>
+      </dl>
+
+      <div class="scene" id="scene" data-motor="av" aria-hidden="true">
+        <div class="scene__aas scene__aas--bak"></div>
+        <div class="scene__aas scene__aas--foran"></div>
+
+        <div class="scene__bakke">
+          <div class="scene__plass"></div>
+        </div>
+
+        <div class="scene__drone">
+          <svg viewBox="0 0 200 77">
+            <!-- Rotorer -->
+            <ellipse class="drone__skive" cx="38" cy="13" rx="34" ry="4" fill="var(--drone-lys)"/>
+            <ellipse class="drone__skive" cx="162" cy="13" rx="34" ry="4" fill="var(--drone-lys)"/>
+            <rect class="drone__blad" x="6" y="11.5" width="64" height="3" rx="1.5" fill="var(--drone-lys)"/>
+            <rect class="drone__blad" x="130" y="11.5" width="64" height="3" rx="1.5" fill="var(--drone-lys)"/>
+
+            <!-- Armer og motorer -->
+            <path d="M38 29h124" stroke="var(--drone-lys)" stroke-width="6" stroke-linecap="round"/>
+            <rect x="32.5" y="14" width="11" height="15" rx="3" fill="var(--drone-lys)"/>
+            <rect x="156.5" y="14" width="11" height="15" rx="3" fill="var(--drone-lys)"/>
+
+            <!-- Understell -->
+            <path d="M80 48 72 73M104 48l6 25" stroke="var(--drone-lys)" stroke-width="3" stroke-linecap="round"/>
+            <path d="M62 74h58" stroke="var(--drone-lys)" stroke-width="4" stroke-linecap="round"/>
+
+            <!-- Kamera -->
+            <rect x="121" y="48" width="7" height="7" fill="var(--drone-lys)"/>
+            <circle cx="124.5" cy="60" r="7.5" fill="var(--drone-mork)" stroke="var(--drone-lys)" stroke-width="2.5"/>
+            <circle cx="127.5" cy="61" r="2.6" fill="var(--aksent)"/>
+
+            <!-- Kropp -->
+            <path d="M74 21h52c14 0 21 8 21 15.5S139 51 126 51H78c-12 0-20-6-20-15s6-15 16-15z" fill="var(--drone-kropp)" stroke="var(--drone-lys)" stroke-width="2.5" stroke-linejoin="round"/>
+            <path d="M72 42h50" stroke="var(--drone-mork)" stroke-width="3" stroke-linecap="round"/>
+            <path d="M128 29c6 1 10 4 11 8h-13z" fill="var(--drone-mork)"/>
+            <circle class="drone__lampe" cx="68" cy="31" r="3" fill="var(--aksent)"/>
+          </svg>
+        </div>
+
+        <span class="scene__hjorne"></span>
+        <span class="scene__hjorne"></span>
+        <span class="scene__hjorne"></span>
+        <span class="scene__hjorne"></span>
+        <span class="scene__tall scene__tall--hoyde" id="hoyde"></span>
+        <span class="scene__tall scene__tall--fart" id="fart"></span>
+      </div>
+
+      <div class="test">
+        <span class="merkelapp">Test animasjonen</span>
+        <button type="button" data-maal="lufta">Ta av</button>
+        <button type="button" data-maal="bakken" disabled>Land</button>
+      </div>
+    </section>
+
+    <div class="boks boks--stiplet merknad">
+      <p><span class="status status--bygges">Under bygging</span></p>
+      <p>K/D-en er en intern spøk. Tallene skriver vi inn selv i <code>drone/kd.js</code>. Siden har ingen dronedata, så knappene er bare til for å teste animasjonen.</p>
+    </div>
+  </main>
+
+  <script src="kd.js"></script>
+  <script>
+    (function () {
+      const data = window.TY4INV_KD || {};
+      const navn = String(data.navn || "").trim() || "LK";
+      const rolig = matchMedia("(prefers-reduced-motion: reduce)");
+
+      document.getElementById("navn").textContent = navn;
+      document.getElementById("ingress").textContent = "K/D-en til " + navn + ".";
+
+      // --- K/D-tavla ---------------------------------------------------------
+
+      function antall(verdi) {
+        const n = Math.floor(Number(verdi));
+        return Number.isFinite(n) && n > 0 ? n : 0;
+      }
+
+      const k = antall(data.k);
+      const d = antall(data.d);
+
+      const heltall = (n) => Math.round(n).toLocaleString("nb-NO");
+      const desimal = (n) => n.toLocaleString("nb-NO", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+      // Tallet teller opp fra null når siden åpnes.
+      function tellOpp(id, til, skriv) {
+        const el = document.getElementById(id);
+        if (til === 0 || rolig.matches) {
+          el.textContent = skriv(til);
+          return;
+        }
+        let start = null;
+        requestAnimationFrame(function steg(naa) {
+          if (start === null) start = naa;
+          const p = Math.min(1, (naa - start) / 900);
+          el.textContent = skriv(til * (1 - Math.pow(1 - p, 3)));
+          if (p < 1) requestAnimationFrame(steg);
+        });
+      }
+
+      // K/D regnes som i spill: uten deaths deles det på 1.
+      const forhold = k > 0 || d > 0 ? k / Math.max(d, 1) : null;
+
+      const lengst = Math.max(heltall(k).length, heltall(d).length, forhold === null ? 1 : desimal(forhold).length);
+      document.querySelector(".kd").style.setProperty("--tegn", lengst);
+
+      tellOpp("k", k, heltall);
+      tellOpp("d", d, heltall);
+      if (forhold !== null) tellOpp("forhold", forhold, desimal);
+
+      // --- Dronen ------------------------------------------------------------
+
+      const FASER = { bakken: "På bakken", letter: "Letter", lufta: "I lufta", lander: "Lander" };
+      const AAS_BREDDE = 480;
+
+      const scene = document.getElementById("scene");
+      const drone = scene.querySelector(".scene__drone");
+      const bakke = scene.querySelector(".scene__bakke");
+      const aaser = [
+        { el: scene.querySelector(".scene__aas--bak"), naer: 0.25 },
+        { el: scene.querySelector(".scene__aas--foran"), naer: 0.6 },
+      ];
+      const blader = [...scene.querySelectorAll(".drone__blad")];
+      const skiver = [...scene.querySelectorAll(".drone__skive")];
+      const hoydeTall = document.getElementById("hoyde");
+      const fartTall = document.getElementById("fart");
+      const merke = document.getElementById("status");
+      const knapper = [...document.querySelectorAll(".test button")];
+
+      // Alt som beveger seg, styres av disse tallene.
+      //   maal     "bakken" eller "lufta": dit dronen er på vei.
+      //   turtall  0 = rotorene står, 1 = full fart på rotorene.
+      //   hoyde    0 = på landingsplassen, 1 = oppe i lufta.
+      //   fart     0 = står stille i lufta, 1 = full fart framover.
+      const t = { maal: "bakken", turtall: 0, hoyde: 0, stig: 0, fart: 0, vinkel: 0, rotor: 0, strekning: 0, tid: 0, testet: false };
+      let forrige = null;
+      let gaar = false;
+
+      function nermere(verdi, maal, dt, treghet) {
+        return verdi + (maal - verdi) * (1 - Math.exp(-dt / treghet));
+      }
+
+      function fase() {
+        if (t.maal === "lufta") return t.hoyde > 0.97 ? "lufta" : "letter";
+        return t.hoyde === 0 && t.turtall === 0 ? "bakken" : "lander";
+      }
+
+      function skriv(el, tekst) {
+        if (el.textContent !== tekst) el.textContent = tekst;
+      }
+
+      function tegn() {
+        const h = scene.clientHeight;
+        const f = fase();
+
+        const dupp = t.hoyde > 0.5 && !rolig.matches ? Math.sin(t.tid * 1.7) * h * 0.012 * t.hoyde : 0;
+        drone.style.transform = "translateY(" + (-t.hoyde * h * 0.4 + dupp).toFixed(1) + "px) rotate(" + t.vinkel.toFixed(2) + "deg)";
+
+        // Bakken er ute av bildet før dronen begynner å fly framover.
+        const loft = Math.min(1, t.hoyde / 0.8);
+        bakke.style.transform = "translateY(" + (loft * (bakke.offsetHeight + 12)).toFixed(1) + "px)";
+
+        aaser.forEach((aas) => {
+          aas.el.style.backgroundPositionX = (-(t.strekning * aas.naer) % AAS_BREDDE).toFixed(1) + "px";
+          aas.el.style.transform = "translateY(" + (t.hoyde * h * 0.14 * aas.naer).toFixed(1) + "px)";
+        });
+
+        blader.forEach((blad, i) => {
+          const bredde = rolig.matches ? 1 : Math.max(0.1, Math.abs(Math.cos(t.rotor + 0.3 + i * 0.5)));
+          blad.style.transform = "scaleX(" + bredde.toFixed(3) + ")";
+        });
+        skiver.forEach((skive) => {
+          skive.style.opacity = (t.turtall * 0.22).toFixed(3);
+        });
+
+        scene.dataset.motor = t.turtall > 0.05 ? "paa" : "av";
+        skriv(hoydeTall, "HØYDE " + String(Math.round(t.hoyde * 120)).padStart(3, "0") + " m");
+        skriv(fartTall, "FART " + String(Math.round(t.fart * 70)).padStart(2, "0") + " km/t");
+
+        // Teksten røres bare når den endrer seg, så skjermlesere ikke leser den opp i ett sett.
+        const tekst = t.testet ? "Test: " + FASER[f].toLowerCase() : "Ingen data ennå";
+        if (merke.textContent !== tekst) {
+          merke.textContent = tekst;
+          merke.className = "status" + (t.testet ? " status--drone" : "");
+        }
+        knapper.forEach((knapp) => {
+          const av = knapp.dataset.maal === t.maal;
+          if (knapp.disabled !== av) knapp.disabled = av;
+        });
+      }
+
+      function steg(naa) {
+        const dt = forrige === null ? 0 : Math.min(0.05, (naa - forrige) / 1000);
+        forrige = naa;
+        t.tid += dt;
+
+        // Rotorene: opp i turtall før avgang, og ned igjen først når dronen står på bakken.
+        const turmaal = t.maal === "lufta" || t.hoyde > 0 ? 1 : 0;
+        t.turtall = nermere(t.turtall, turmaal, dt, turmaal ? 0.45 : 0.7);
+        if (!turmaal && t.turtall < 0.01) t.turtall = 0;
+        t.rotor += t.turtall * 34 * dt;
+
+        // Farten framover: først når dronen er oppe, og helt stopp før den går ned.
+        const fartsmaal = t.maal === "lufta" && t.hoyde > 0.85 ? 1 : 0;
+        t.fart = nermere(t.fart, fartsmaal, dt, fartsmaal ? 1.2 : 0.8);
+        if (!fartsmaal && t.fart < 0.004) t.fart = 0;
+
+        // Høyden: rett opp når rotorene går fort nok, rett ned når dronen har stoppet.
+        // Dempet, så den ikke spretter.
+        let hoydemaal = t.hoyde;
+        if (t.maal === "lufta" && t.turtall > 0.85) hoydemaal = 1;
+        if (t.maal === "bakken" && t.fart < 0.04) hoydemaal = 0;
+        t.stig += (3.2 * (hoydemaal - t.hoyde) - 3.6 * t.stig) * dt;
+        t.hoyde = Math.max(0, t.hoyde + t.stig * dt);
+        if (t.maal === "bakken" && hoydemaal === 0 && t.hoyde < 0.003) {
+          t.hoyde = 0;
+          t.stig = 0;
+        }
+
+        // Dronen legger seg framover når den gir gass, og bakover når den bremser.
+        const vinkelmaal = t.hoyde > 0 ? 5 * t.fart + 12 * (fartsmaal - t.fart) : 0;
+        t.vinkel = nermere(t.vinkel, Math.max(-9, Math.min(11, vinkelmaal)), dt, 0.35);
+
+        t.strekning += t.fart * scene.clientWidth * 0.6 * dt;
+
+        tegn();
+
+        if (fase() === "bakken" && Math.abs(t.vinkel) < 0.05) {
+          t.vinkel = 0;
+          gaar = false;
+          forrige = null;
+          tegn();
+          return;
+        }
+        requestAnimationFrame(steg);
+      }
+
+      // Kall denne når ekte dronedata er på plass: settMaal("lufta") eller settMaal("bakken").
+      function settMaal(maal) {
+        t.maal = maal;
+        if (rolig.matches) {
+          // Uten animasjon hopper dronen rett dit den skal.
+          t.turtall = maal === "lufta" ? 1 : 0;
+          t.hoyde = maal === "lufta" ? 1 : 0;
+          t.stig = 0;
+          t.fart = 0;
+          t.vinkel = 0;
+          tegn();
+          return;
+        }
+        if (!gaar) {
+          gaar = true;
+          requestAnimationFrame(steg);
+        }
+      }
+
+      knapper.forEach((knapp) =>
+        knapp.addEventListener("click", () => {
+          t.testet = true;
+          settMaal(knapp.dataset.maal);
+        })
+      );
+
+      new ResizeObserver(tegn).observe(scene);
+      tegn();
+    })();
+  </script>
+</body>
+</html>

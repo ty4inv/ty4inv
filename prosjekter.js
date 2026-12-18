@@ -19,6 +19,14 @@ window.TY4INV_PROSJEKTER = [
     status: "bygges",
   },
   {
+    navn: "Dronestatus",
+    ikon: "🚁",
+    lenke: "drone/",
+    tekst: "K/D-en til LK.",
+    av: "",
+    status: "bygges",
+  },
+  {
     navn: "Bursdager",
     ikon: "🎂",
     lenke: "bursdag/",

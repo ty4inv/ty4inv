@@ -55,6 +55,7 @@ Har du bare en idé, kan du legge den i `prosjekter.js` uten `lenke` og med `sta
 | `mal/` | Tom side du kopierer når du skal lage noe nytt. |
 | `felles/gjengen.js` | Alle i gjengen med fornavn og fødselsdato. Brukes av bursdags- og historiesiden. |
 | `fly/` | Flystatus for pilotene. Animasjonen er på plass, men flydata mangler. |
+| `drone/` | Dronestatus med K/D-tavle for LK. Tallene ligger i `kd.js`. |
 | `bursdag/` | Bursdagsnedtelling. Henter bursdagene fra `felles/gjengen.js`. |
 | `historie/` | Tidsløypa til gjengen. Hendelsene ligger i `hendelser.js`. |
 | `memes/` | Meme-galleri. Bilder i `bilder/`, og lista i `memes.js`. |
