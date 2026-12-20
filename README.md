@@ -94,8 +94,19 @@ Skal noe endres, gjør du det i `ty4bursdag` og bygger på nytt:
    }
    ```
 
-3. Kjør `npx pnpm@8 install --frozen-lockfile` og så `npx pnpm@8 build`.
-4. Bytt ut alt i `bursdag/` her med innholdet i mappa `out/`.
+3. Legg tilbakelenka øverst i `<main>` i `app/page.tsx`:
+
+   ```tsx
+   <a
+     href="/"
+     className="absolute top-0 left-2 p-2 md:text-base text-sm font-extralight hover:underline"
+   >
+     ← Tilbake
+   </a>
+   ```
+
+4. Kjør `npx pnpm@8 install --frozen-lockfile` og så `npx pnpm@8 build`.
+5. Bytt ut alt i `bursdag/` her med innholdet i mappa `out/`.
 
 ## Greit å vite
 
