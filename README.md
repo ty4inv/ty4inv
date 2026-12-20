@@ -94,14 +94,21 @@ Skal noe endres, gjør du det i `ty4bursdag` og bygger på nytt:
    }
    ```
 
-3. Legg tilbakelenka øverst i `<main>` i `app/page.tsx`:
+3. Legg tilbakelenka inn i `app/page.tsx`. Først denne linja sammen med de andre `import`-linjene øverst:
+
+   ```tsx
+   import { ArrowLeft } from "lucide-react";
+   ```
+
+   Og så selve lenka øverst i `<main>`:
 
    ```tsx
    <a
      href="/"
-     className="absolute top-0 left-2 p-2 md:text-base text-sm font-extralight hover:underline"
+     className="absolute top-0 left-2 p-2 flex items-center gap-1 md:text-base text-sm font-extralight hover:underline"
    >
-     ← Tilbake
+     <ArrowLeft className="md:h-6 md:w-6 h-5 w-5" aria-hidden="true" />
+     Tilbake
    </a>
    ```
 
