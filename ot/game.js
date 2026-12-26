@@ -3806,7 +3806,7 @@ let i=people.indexOf(phone)
 if(i<0)return
 if(i===0)return kCall(row,info)
 if(i===1)return bjarteCall(row)
-let dialogue=['Bilen min er ødelagt igjen, ØT. Vi kan ikke loke i kveld.','Blir du med hjem til meg og tar et tak? Du får litt skrot til huset!','kom på discord!',s.lk===day()?'Har allerede vært innom i dag!':'Jeg svinger innom med litt forsyninger.',s.pc===2&&s.online?'Klar for lynpong? Jeg venter på Discord!':'Låst til du har gaming-PC og har vært på Discord.',callText,'',s.order>=0?'Sett deg i Mercedesen. Jeg venter!':'Du jeg trenger deg på en jobb, gidder du?'][i]||'Du har kommet til telefonsvareren. Legg igjen en beskjed etter pipetonen.'
+let dialogue=['Bilen min er ødelagt igjen, ØT. Vi kan ikke loke i kveld.','Blir du med hjem til meg og tar et tak? Du får litt skrot til huset!','kom på discord!',s.lk===day()?'Har allerede vært innom i dag!':'Jeg svinger innom med litt forsyninger.',s.pc===2&&s.online?'Warfork? Jeg har samlet gjengen på Discord!':'Låst til du har gaming-PC og har vært på Discord.',callText,'',s.order>=0?'Sett deg i Mercedesen. Jeg venter!':'Du jeg trenger deg på en jobb, gidder du?'][i]||'Du har kommet til telefonsvareren. Legg igjen en beskjed etter pipetonen.'
 let lines=[''];for(let w of dialogue.split(' ')){if((lines.at(-1)+w).length>25)lines.push('');lines[lines.length-1]+=w+' '}
 lines.forEach((a,j)=>T(a,780,155+j*24,17,white,'center',273))
 if(i==1)['Riv veggen','Skift dekk','Flytt sofaen'].forEach((a,j)=>row(3+j,a,()=>{s.bjarteTrip=j;phone='';save();say('Velg Bjarte i Åsane på reisekartet')},mint))
@@ -3949,10 +3949,10 @@ if(g.n)parcel(l-43,h,86,59);else parcel(src-43,388,86,59)
 btn(297,471,363,51,g.n?'Slipp lasten':'Fest kroken',()=>{if(!g.n&&Math.hypot(l-src,h-388)<44)g.n=1;else if(g.n&&Math.abs(l-dest)<53&&h>322){beep();g.n=0;if(++g.delivered==3)doneJob()}else say('Senk kroken nærmere målet')},gold)
 }}
 function pong(dt){
-let team=scene==='coop',fast=scene==='fast'
+let team=scene==='coop'
 R(25,101,910,420,'#142846');for(let j=0;j<15;j++)R(479,109+j*27,4,13,steel)
-g.player=clamp(my,151,470);g.bot+=clamp(g.z-g.bot,-dt*(fast?385:237),dt*(fast?385:237))
-g.u+=g.dx*dt*(fast?1.35:1);g.z+=g.dy*dt*(fast?1.35:1)
+g.player=clamp(my,151,470);g.bot+=clamp(g.z-g.bot,-dt*237,dt*237)
+g.u+=g.dx*dt;g.z+=g.dy*dt
 if(g.z<115||g.z>506){g.dy*=-1;g.z=clamp(g.z,115,506)}
 R(54,g.player-51,14,102,mint);R(891,g.bot-51,14,102,red);D(g.u,g.z,10,gold)
 if((g.dx<0&&g.u<=78&&Math.abs(g.player-g.z)<62)||(g.dx>0&&g.u>=882&&Math.abs(g.bot-g.z)<62)){g.dy=clamp((g.z-(g.dx<0?g.player:g.bot))*6+90,-357,357);g.dx*=-1;g.n++;beep()}
@@ -3969,7 +3969,7 @@ if(['pc','bill','discord'].includes(scene))return pcUI()
 background();R(0,0,960,540,'#091a37aa')
 if(scene=='receipt'||scene=='result'){box(98,142,764,262);T(g.result||'Jakob',480,195,32,gold);T(g.result?'Ny runde?':'Legg inn timene dine på PCen din også får du betalt senere.',480,264,19)
 btn(315,315,330,60,'Fortsett',()=>g.result?openScene('discord'):leave(),mint);return}
-let [title,tip]=({sofa:['Bjarte • Sofa gjennom døra','Løft sofaen over terskelen. A/D roterer. Slipp i grønt felt.'],tire:['Bjarte • Dekkskift',g.n<4?'Dra nøkkelen og hold den på hver gule mutter.':'Dra det nye hjulet til navet og slipp.'],drive:[g.pipes?'Brønnboring   /   Rygg stålrørene til riggen':g.kristoffer?'Kristoffer • Rygg til garasjen':'Jakob • Rygg med henger','Rygg hengeren inn i grønt felt. Motstyr for å rette opp. Mus eller WASD.'],crane:['Jakob • Kranfører','Dra med musa eller bruk WASD. Løft lasten over stabelen til grønt felt.'],vs:['Mot Kristian','Flytt musa opp og ned. Først til tre.'],fast:['Mot Fredrik','Flytt musa opp og ned. Først til tre.'],coop:['På lag med Kristian','Flytt musa opp og ned. Hold ballen i spill i åtte slag.']})[scene]
+let [title,tip]=({sofa:['Bjarte • Sofa gjennom døra','Løft sofaen over terskelen. A/D roterer. Slipp i grønt felt.'],tire:['Bjarte • Dekkskift',g.n<4?'Dra nøkkelen og hold den på hver gule mutter.':'Dra det nye hjulet til navet og slipp.'],drive:[g.pipes?'Brønnboring   /   Rygg stålrørene til riggen':g.kristoffer?'Kristoffer • Rygg til garasjen':'Jakob • Rygg med henger','Rygg hengeren inn i grønt felt. Motstyr for å rette opp. Mus eller WASD.'],crane:['Jakob • Kranfører','Dra med musa eller bruk WASD. Løft lasten over stabelen til grønt felt.'],vs:['Mot Kristian','Flytt musa opp og ned. Først til tre.'],coop:['På lag med Kristian','Flytt musa opp og ned. Hold ballen i spill i åtte slag.']})[scene]
 box(12,10,936,83);T(title,32,37,22,gold,'left');T(tip,32,68,17,white,'left',740);btn(804,28,128,46,'Avslutt',leave)
 if(['sofa','tire'].includes(scene))workshop(dt)
 else if(['drive','crane'].includes(scene))vehicle(dt)
