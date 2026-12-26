@@ -44,7 +44,6 @@ function btn(x,y,w,h,a,f,k=navy,z=18){box(x,y,w,h,k,hit(x,y,w,h)?white:ink,3);R(
 function local(x,y,z,f){c.save();c.translate(Math.round(x),Math.round(y));c.scale(z,z);f();c.restore()}
 function wheel(x,y,r){for(let [a,b] of [[1,ink],[.83,'#303344'],[.63,steel],[.48,'#65718b'],[.24,white]])D(x,y,r*a,b);for(let i=0;i<8;i++)D(x+Math.sin(i*.785)*r*.43,y+Math.cos(i*.785)*r*.43,r*.085,white)}
 function background(n=0){R(0,0,960,540,navy);if(pics[n].naturalWidth)c.drawImage(pics[n],0,0,960,540)}
-function sign(x){for(let i of [10,124])box(x+i,238,10,183,steel,ink,2);box(x,202,144,53,white);box(x+6,208,132,41,white,ink,2);box(x-30,200,204,56,white);T('Hindenesvegen 551',x+72,229,18,ink,'center',190)}
 function setup(){background();trailer(40,421,1.08,colors[s.home]);van(602,421,1.12,colors[s.car]);ot(482,421,3)
 for(let [j,k] of [[9,ink],[4,ink],[0,gold]]){c.lineWidth=10;c.strokeStyle=ink;c.font='1000 68px Consolas,monospace';c.textAlign='center';c.textBaseline='middle';c.strokeText('ØT SITT LIV',480,66+j);T('ØT SITT LIV',480,66+j,68,k)}
 for(let [i,id,a] of [[22,'home','Campingvogn'],[600,'car','Mercedes']]){box(i,438,338,92);T(a,i+169,461);colors.forEach((k,j)=>{let l=i+12+j*40;btn(l,480,36,37,'',()=>s[id]=j,k);if(s[id]==j){D(l+18,498,9,ink);D(l+18,498,5,white)}})}
@@ -1553,7 +1552,7 @@ x=clamp(x+pace*dt,40,loc()?911:2070);v+=1480*dt;y+=v*dt;if(y>=floor){v=0;y=floor
 trackPose(x-before,dt,inside?4.55:room?3:2.55,y<floor)
 cam=loc()?0:x<175?-.82*(175-x):clamp(x-524,0,1160);background(+inside);if(inside){caravan();caravanLoot()}
 if(room){home();if(panel!='decor')decorations(false)}
-else if(!inside)local(-cam,0,1,()=>{garden14();sign(400);s.truck?lorry(558,420,1,0):van(558,420,1.18,colors[s.car]);local(1366,420,1.14,()=>{c.translate(-1366,-420);house()});local(1630,420,1,()=>{c.scale(.84,1);c.translate(-1615,-420);garageFront()})
+else if(!inside)local(-cam,0,1,()=>{garden14();s.truck?lorry(558,420,1,0):van(558,420,1.18,colors[s.car]);local(1366,420,1.14,()=>{c.translate(-1366,-420);house()});local(1630,420,1,()=>{c.scale(.84,1);c.translate(-1615,-420);garageFront()})
 if(s.leak)R(797,416,73,7,ink)
 if(s.hitch)hitch(406,420);local(mailX-452,0,1,mailbox)})
 let minutes=Math.floor((s.clock*1.2+480)%1440),dark=clamp((Math.cos(minutes*Math.PI/720)+.1)*1.45,0,1)
@@ -4135,7 +4134,7 @@ function jailScene(dt){
   jailTime+=dt
   const u=jailTime,p=(start,span)=>clamp((u-start)/span,0,1)
   if(u<4){
-    background();garden14();sign(400);van(558,420,1.18,colors[s.car])
+    background();garden14();van(558,420,1.18,colors[s.car])
     R(0,0,960,540,'#10274d66')
     const l=490-920*(1-p(0,1.6))**2+615*p(2.9,1.1)**2
     if(u<2.87){

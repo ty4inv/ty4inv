@@ -53,7 +53,7 @@ window.TY4INV_PROSJEKTER = [
   {
     navn: "ØT THE GAME",
     ikon: "🎮",
-    bilde: "ot/tunet.png",
+    bilde: "ot/oyvind.png",
     lenke: "ot/",
     tekst: "Ta småjobber i Knarvik og hjelp Øyvind å pusse opp huset.",
     status: "live",
