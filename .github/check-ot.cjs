@@ -113,5 +113,49 @@ function checkMarket(){
     browse();assert.equal(trip.shop,j)
   }
   console.log('App navigation and purchases OK')
+  mode='world';phone=panel='';x=722;s.drops=[];s.wear.fill(100);updateMotor()
+  const cash=s.money
+  function dragPart(u,v){
+    el.onpointerdown({clientX:task.x,clientY:task.y})
+    mx=u;my=v;tick(35)
+    el.onpointerup({clientX:u,clientY:v});tick(2)
+  }
+  for(const [i,part] of serviceParts.entries()){
+    s.wear[i]=i===0?74:100
+    phone='Vedlikehold'
+    tapAt(780,172+54*i)
+    assert.equal(phone,'Biltema')
+    assert.equal(s.wear[i],i===0?74:100)
+    assert.equal(s.money,cash)
+    phone='';s.bag=part;use();tick()
+    assert.equal(task.kind,'fit')
+    assert.ok(task.preventive)
+    dragPart(632,313)
+    assert.equal(task.stage,1)
+    for(const bolt of [563,697]){
+      el.onpointerdown({clientX:bolt+100,clientY:321})
+      for(let k=1;k<=12;k++){
+        mx=bolt+100*Math.cos(k*.5);my=321+100*Math.sin(k*.5);tick()
+      }
+      el.onpointerup({clientX:bolt,clientY:321});tick()
+    }
+    if(i===3){
+      assert.equal(task.stage,2)
+      dragPart(505,235);dragPart(735,235)
+    }
+    assert.equal(mode,'world',part)
+    assert.equal(s.bag,'')
+    assert.equal(s.protection[i],3)
+    assert.equal(s.wear[i],100)
+  }
+  mode='travel';trip={dest:4};s.up[4]=false
+  const testWear=[5,7,6,4,10]
+  for(let n=0;n<3;n++)useCar(testWear)
+  assert.deepEqual(s.wear,[100,100,100,100,100])
+  useCar(testWear)
+  assert.deepEqual(s.wear,[95.5,93.7,94.6,96.4,91])
+  s.up[4]=true;useCar(testWear)
+  assert.equal(s.wear[0],93.25)
+  console.log('Manual maintenance and wear OK')
 }
 new Function('raw','assert',mock+code+'\n('+checkMarket.toString()+')()')('{}',assert)

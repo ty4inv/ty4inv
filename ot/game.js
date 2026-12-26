@@ -952,16 +952,29 @@ let paintTarget='car',paintIndex=0
 function health(){return Math.round(s.wear.reduce((a,b)=>a+b,0)/5)}
 function updateMotor(){let j=s.wear.slice(0,3).findIndex(v=>v<=0);s.hp=j<0?Math.max(1,Math.ceil(Math.min(...s.wear.slice(0,3))*3/100)):0;if(j>=0)s.broken=j
 s.leak=s.wear[4]<=0;s.first=s.wear[3]<=0}
+const serviceTrips=3, serviceParts=[...parts,'Startbatteri','Oljesett']
+s.protection??=mechanisms.map(()=>0)
+function weakestPart(){return s.wear.indexOf(Math.min(...s.wear.slice(0,3)))}
 function useCar(w){
-let rate=s.up[4]?.5:1
-s.wear=s.wear.map((n,i)=>Math.max(n&&mode=='travel'&&[4,-8,-9].includes(trip.dest)?1:0,Math.round(n-w[i]*rate)))
-updateMotor()}
-function upkeep(i){
-let val=s.wear[i],cost=Math.ceil((100-val)*[1.2,1.1,1.3,.6,.7][i])
-if(!val){if(atCentre())return say('Ring NAF eller kjøp delen hjemme')
-phone=apps[3];return say('Bestill '+auto[[2,3,4,0,1][i]]+' og monter ved bilen')}
-if(val===100)return
-purchase(cost,()=>{s.wear[i]=100;updateMotor()})}
+  const rate=s.up[4]?.45:.9
+  s.wear=s.wear.map((n,i)=>{
+    if(s.protection[i]>0&&n>0){
+      if(mode==='travel')s.protection[i]--
+      return n
+    }
+    const floor=n&&mode==='travel'&&[4,-8,-9].includes(trip.dest)?1:0
+    // Keep fractional wear so even short trips benefit from the reduction.
+    return Math.max(floor,Math.round((n-w[i]*rate)*100)/100)
+  })
+  updateMotor()
+}
+function serviceGuide(i){
+  const part=serviceParts[i]
+  if(s.bag===part)return say('Gå til bilen på tunet og trykk E for å montere')
+  if(s.drops.some(d=>d.a===part))return say('Plukk opp '+part+' og ta delen med til bilen')
+  phone=apps[3]
+  say('Bestill '+part+' og monter ved bilen på tunet')
+}
 function paintStart(k){paintTarget=k;paintIndex=s[k];phone='Ny farge'}
 function garageApp(item,row,info,tap){
 let percent=health()
@@ -976,14 +989,19 @@ item(319,35,'Oppgrader bil',()=>phone=garagePages[1])
 item(356,34,'Lakker bilen   •   200 kr',()=>paintStart('car'))
 item(392,34,'Mal vogna   •   200 kr',()=>paintStart('home'));item(428,34,'Fra Kristoffer',()=>phone='Fra Kristoffer')}
 if(phone=='Vedlikehold'){
-label('Tilstand',652,137,14,steel,'left');label('Servicepris',908,137,14,steel,'right')
-s.wear.forEach((val,i)=>{let y=153+i*54,k=val>55?mint:val>25?gold:red
-pill(635,y,288,50,hit(635,y,288,50)?'#314b6b':'#21324c')
-label(mechanisms[i],648,y+16,16,white,'left');label(val+' %',805,y+16,15,k,'right')
-R(648,y+33,157,6,ink);R(648,y+33,1.57*val,6,k)
-label(!val?'Bytt del':val==100?'OK':Math.ceil((100-val)*[1.2,1.1,1.3,.6,.7][i])+' kr',907,y+24,16,k,'right')
-tap(635,y,288,50,()=>upkeep(i))})
-label('Trykk på en del for å utføre service',779,446,14,steel)}
+label('Tilstand',652,137,14,steel,'left');label('Reservedel',908,137,14,steel,'right')
+s.wear.forEach((val,i)=>{
+ const y=153+i*54,k=val>55?mint:val>25?gold:red,trips=s.protection[i]
+ pill(635,y,288,50,hit(635,y,288,50)?'#314b6b':'#21324c')
+ label(mechanisms[i],648,y+16,16,white,'left')
+ label(Math.ceil(val)+' %',788,y+16,15,k,'right')
+ R(648,y+33,140,6,ink);R(648,y+33,1.4*val,6,k)
+ label(serviceParts[i]+' ›',913,y+15,15,white,'right',113)
+ label(!val?'Må byttes':trips?'Vern • '+trips+(trips===1?' tur':' turer'):'Biltema',913,y+34,13,!val?red:trips?mint:steel,'right')
+ tap(635,y,288,50,()=>serviceGuide(i))
+})
+label('Monter ved bilen • også ved 100 %',779,439,14,white)
+label('Forebyggende bytte gir vern i 3 turer',779,457,13,mint)}
 if(phone=='Oppgrader bil'){
 van(660,235,.78,colors[s.car])
 extras.forEach((l,i)=>item(249+i*53,47,l+'   '+(!s.mods[i]?upgradePrices[i]+' kr':s.mods[i]==1?'På':'Av'),()=>{if(!s.mods[i])purchase(upgradePrices[i],()=>s.mods[i]=1);else{s.mods[i]=s.mods[i]==1?2:1;save()}},s.mods[i]==1?mint:navy))}
@@ -2167,7 +2185,7 @@ function haulRoad(dt){
     a.speed=clamp(a.speed+dt*acceleration,0,Math.min(safe,a.manual?gearLimit[a.gear]:36))
     if(mapDrive&&a.departure.fail&&a.distance>10){
       a.departure.fail=false
-      s.broken=s.wear.slice(0,3).indexOf(Math.min(...s.wear.slice(0,3)))
+      s.broken=weakestPart()
       s.wear[s.broken]=0;updateMotor();s.roadFault=true;s.safeTrip=true
       motor.pause();mode='breakdown';save();return
     }
@@ -2671,7 +2689,7 @@ function automaticTransmission(){
 function depart(dest){if(dest===-9)return say('LK tar ikke imot besøk ennå');if([-8,-9].includes(dest)&&s.fuel<2*tripLitres)return say('Fyll diesel først • Du trenger 10 L tur-retur');if(!allowedTrip(dest))return;if(dest==-1&&needsTrailer(s.job))return trailerNotice();if(s.duty&&!s.duty.answered)return say('Svar på telefonen først');if(s.duty&&[-2,-5,-6].includes(dest))return say('Du må på jobb først');if(s.bag)return say('Legg fra deg pakken først')
 if(dest==-2&&s.order===0&&!s.license)return say('Ta oppkjøring først');if(s.paid.length)return say('Last inn først');if(s.first||!s.hp)return say(condition()+' • bestill hos Biltema')
 if(s.leak&&s.hitch&&dest!=-3)return say('Fiks lekkasjen med oljesett fra Biltema')
-if(s.fuel<tripLitres)return say('For lite diesel • Velg Bensinstasjon på kartet');const from=mode;panel='';mode='travel';trip={dest,from,origin:s.atLot?-8:s.plaza?4:-3,automatic:automaticTransmission(),gear:0,pos:0,vel:0,turn:0,distance:0,fail:!s.atLK&&!s.atLot&&s.trips>0&&!s.safeTrip&&Math.random()<(s.up[4]?.5:1)*(.025+.002*(100-health()))}}
+if(s.fuel<tripLitres)return say('For lite diesel • Velg Bensinstasjon på kartet');const from=mode;panel='';mode='travel';trip={dest,from,origin:s.atLot?-8:s.plaza?4:-3,automatic:automaticTransmission(),gear:0,pos:0,vel:0,turn:0,distance:0,fail:!s.atLK&&!s.atLot&&s.trips>0&&!s.safeTrip&&!s.protection[weakestPart()]&&Math.random()<(s.up[4]?.5:1)*(.025+.002*(100-health()))}}
 
 
 const plaza=new Image;plaza.src='assets/015.png'
@@ -3135,21 +3153,29 @@ if(a.dest!=4&&s.plaza){s.plaza=0;x=735;y=420;v=pace=0}save();if(a.dest===-8){mod
 function spring(p,dt,floor=437){for(let j=0;j<4;j++){let h=dt/4
 if(p.drag){p.vx+=((mx-p.x)*105-p.vx*15)*h;p.vy+=((my-p.y)*105-p.vy*15)*h}else{p.vx*=Math.exp(-6*h);p.vy+=810*h}
 p.x=clamp(p.x+p.vx*h,40,919);p.y=clamp(p.y+p.vy*h,128,floor);if(p.y>=floor)p.vy*=-.18}}
-function fitCar(){let a=s.bag
-if(a=='Startbatteri'&&s.first||a=='Oljesett'&&s.leak||!s.hp&&a==parts[fault()]||a=='Vinterhjul'||a=='Automat gir')begin('fit',a)
-else say('Denne delen trengs ikke nå')}
+function fitCar(){
+  const part=s.bag, i=serviceParts.indexOf(part)
+  if(i<0&&!['Vinterhjul','Automat gir'].includes(part))return
+  begin('fit',part)
+  task.preventive=i>=0&&s.wear[i]>0
+}
 function begin(kind,label){mode='task';task={kind,label,x:141,y:323,vx:0,vy:0,n:0,stage:0,clock:0,load:6,dist:0,vel:0,ob:[],next:0,angle:0}}
 function endTask(){let a=task
 if(a.kind=='fit'&&a.label=='Startbatteri'&&a.stage==1){a.stage=2;a.n=0;a.x=230;a.y=285;a.vx=a.vy=0;return}
-if(a.kind=='fit'){let id=[...parts,'Startbatteri','Oljesett'].indexOf(a.label);if(id>=0)s.wear[id]=100;if(a.label=='Startbatteri')s.first=false;else if(a.label=='Oljesett')s.leak=false;else if(['Vinterhjul','Automat gir'].includes(a.label))s.installed.push(a.label);else{s.hp=3;s.repairs=(s.repairs||0)+1}
-updateMotor();if(a.road){s.roadFault=false;mallEnter()}else{s.bag='';mode='world'}save();say('Montert • '+a.label)}
+if(a.kind=='fit'){const id=serviceParts.indexOf(a.label)
+if(id>=0){
+  s.wear[id]=100
+  s.protection[id]=a.preventive?serviceTrips:0
+}
+if(a.label=='Startbatteri')s.first=false;else if(a.label=='Oljesett')s.leak=false;else if(['Vinterhjul','Automat gir'].includes(a.label))s.installed.push(a.label);else{s.hp=3;s.repairs=(s.repairs||0)+1}
+updateMotor();if(a.road){s.roadFault=false;mallEnter()}else{s.bag='';mode='world'}save();say(a.preventive?a.label+' • Beskyttet i '+serviceTrips+' turer':'Montert • '+a.label)}
 else if(a.kind=='cut')start(3)
 else if(a.kind=='rig')start(2)
 else if(a.kind=='lift')stage('pump')
 else finish()}
 function stationGame(dt){
 let a=task;a.clock+=dt;background();R(0,0,960,540,'#0d1c38aa')
-let tip='Dra delen til den gule rammen og slipp.',title=a.label
+let tip='Dra delen til den gule rammen og slipp.',title=a.preventive?'Forebyggende vedlikehold • '+a.label:a.label
 if(a.kind=='post')return delivery(dt)
 if(a.kind=='fit'&&a.stage==2){
 tip='Dra først rød kabel til pluss, så svart til minus. Slipp på polen.'
@@ -3187,7 +3213,7 @@ function roadAccident(a,collision){
   if(mode!=='yard'||accident)return
   const work=a.reason==='shift'
   const privateCar=a.vito||a.reason==='trailer'
-  if(privateCar){s.wear=s.wear.map(n=>Math.max(0,n-8));updateMotor()}
+  if(privateCar){s.wear=s.wear.map((n,i)=>{if(n<=8)s.protection[i]=0;return Math.max(0,n-8)});updateMotor()}
   accident={due:privateCar?300:1000,time:0,collision,work,postal:a.postal,mapDrive:a.reason==='map',trailer:a.vito||a.reason==='trailer',color:a.trafficColor}
   if(work){
     m={id:a.postal?0:8,pay:0}
@@ -4054,7 +4080,7 @@ function releaseFromJail(){
   s.garnish=true
   s.clock+=1200;s.mailDay=day()
   s.inbox=s.inbox.filter(o=>!unpaidBill(o))
-  s.wear[0]=s.wear[3]=0;updateMotor()
+  s.wear[0]=s.wear[3]=0;s.protection[0]=s.protection[3]=0;updateMotor()
   s.safeTrip=true
   mode='world';down=false;buttons=[];keys={};face=1
   save();say('Bestill dynamo og startbatteri på Biltema')
