@@ -5,6 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>ØT THE GAME · ty4inv</title>
   <link rel="icon" href="../favicon.svg">
+  <link rel="preload" as="image" href="assets/003.png" fetchpriority="high">
+  <link rel="preload" as="image" href="assets/004.png">
+  <link rel="preload" as="image" href="assets/000.png">
   <style>
     body { margin:0; background:#090f20; color:#fff6d9; font:14px system-ui; }
     main { display:grid; place-content:center; min-height:100vh; min-height:100dvh; }
@@ -14,12 +17,22 @@
     canvas { width:min(100vw, (100vh - 44px) * 16 / 9); width:min(100vw, (100dvh - 44px) * 16 / 9); display:block; touch-action:none; image-rendering:pixelated; }
     @media(max-width:520px) { nav { font-size:12px; } }
   </style>
+  <link rel="stylesheet" href="touch.css">
 </head>
 <body>
   <main>
-    <nav><a href="../index.html">← ty4inv</a><strong>ØT THE GAME</strong><span>Mus og tastatur</span></nav>
-    <canvas width="960" height="540" aria-label="ØT sitt liv">Aktiver JavaScript for å spille.</canvas>
+    <nav><a href="../index.html">← ty4inv</a><strong>ØT THE GAME</strong><button id="toggle" aria-pressed="false">Mobilstyring</button></nav>
+    <section id="console">
+      <div class="pad" id="left"></div>
+      <div id="screen">
+        <canvas width="960" height="540" aria-label="ØT sitt liv">Aktiver JavaScript for å spille.</canvas>
+        <button id="loading">Laster ØT sitt liv …</button>
+      </div>
+      <div class="pad" id="right"></div>
+    </section>
+    <aside>Legg mobilen på siden for større bilde. Trykk og dra direkte i spillet.</aside>
   </main>
-  <script src="game.js"></script>
+  <script src="game.js?v=41"></script>
+  <script src="touch.js"></script>
 </body>
 </html>

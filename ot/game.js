@@ -56,9 +56,10 @@ Object.assign(s,{cargo:[],drops:[],bag:'',installed:[],leak:false,trips:0,hitch:
 if(!s.migrated){s.fixed=s.pc?3:Math.min(3,s.level);s.migrated=true;if(s.stock)s.cargo.push(['Takplater','Isolasjon','Ytterdør'][s.fixed]||'Matpose');save()}
 let room=false,pace=0,panel='',trip={},task={},tile={},sky=new Image,art=new Image
 sky.src='assets/002.png'
+art.fetchPriority='high'
 art.src='assets/003.png'
 function sprite(i,l,b,w,h,col){
-if(!art.naturalWidth)return
+if(!art.complete||!art.naturalWidth)return
 let id=i+'-'+col
 if(!tile[id]){
 let [a,y,u,v]=[[339,9,858,328],[268,348,1004,354],[387,702,739,322]][i],q=document.createElement('canvas');q.width=u;q.height=v;let ctx=q.getContext('2d');ctx.drawImage(art,a,y,u,v,0,0,u,v)
@@ -2298,7 +2299,10 @@ function haulRoad(dt){
     btn(307,224,346,53,'Parker • '+target,park,'#126351',19)
   }else if(!a.gripping&&!a.shifting&&a.speed<1){
     pill(239,239,482,45,ink)
-    T(a.manual?'Mus eller A/D styrer • W/S gass og brems • Dra girkula':'Mus eller A/D styrer  •  W gass  /  S brems',480,262,16,white)
+    const touch=document.body.classList.contains('touch')
+    const hint=touch?'Styr med pilene eller rattet • Hold Gass'+(a.manual?' • Dra girkula':''):
+      a.manual?'Mus eller A/D styrer • W/S gass og brems • Dra girkula':'Mus eller A/D styrer  •  W gass  /  S brems'
+    T(hint,480,262,16,white,'center',464)
   }
   gpsPanel(route,a.segment,clamp(a.distance/length-a.segment,0,1),a.camera,length)
   cameraPanel(a)
@@ -4222,4 +4226,17 @@ if(paused)pauseMenu()
 
 el.style.cursor=mode==='yard'&&yard.step==='road'&&!paused&&yard.gripping?'none':mode==='yard'&&yard.step==='road'&&!paused&&onRim()?'grab':buttons.some(b=>hit(...b))||(mode=='game'||mode=='extra')?'pointer':'default';requestAnimationFrame(frame)}
 if(!s.lives&&s.ready)openRest()
-requestAnimationFrame(frame)
+// naturalWidth can be present before the sheet has any drawable pixels.
+async function startGame(){
+  const status=document.getElementById('loading')
+  try {
+    await Promise.all([art,mailSheet,pics[0]].map(img=>img.decode()))
+  } catch {
+    status.textContent='Kunne ikke laste spillbildene. Trykk for å prøve igjen.'
+    status.onclick=()=>location.reload()
+    return
+  }
+  status.remove()
+  requestAnimationFrame(frame)
+}
+startGame()
