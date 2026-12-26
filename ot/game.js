@@ -3663,7 +3663,7 @@ function cancelGesture(){
   garage.grab=''
 }
 el.onpointercancel=cancelGesture
-el.onpointerup=e=>{if(paused||newGamePrompt){down=false;return}if(mode=="fuel"){point(e);down=false;pumpRelease();return}if(ringing())return;point(e);down=false;task.scanning=false;if(mode=='site'&&!paused)siteUp();if(mode=='craft'&&!paused)buildUp();if(mode=='task'&&task.kind=='rig'&&task.drag&&!paused)releaseHose();if(mode=='service'&&garage.drag){garage.drag=false;garage.drop=true}if(mode=='hook'&&exam.drag){exam.drag=false;if(exam.lifted&&Math.hypot(exam.x-497,exam.y-331)<29)linked();else say('Løft først, senk så på kula')}if(mode=='desk'&&desk.drag){desk.drag=false;desk.drop=true}g.drag=false;task.drag=false;if(mode=='travel'&&!paused)releaseGear();trip.drag=false;if(mode!='game'||!m.drag)return;m.drag=false;let n=m.n
+el.onpointerup=e=>{if(paused||newGamePrompt){down=false;return}if(mode=="fuel"){point(e);down=false;pumpRelease();return}if(ringing())return;point(e);down=false;task.scanning=false;if(mode==='extra'&&scene==='wall'&&g.drag&&g.n<3)pullBoard(g.wall);if(mode=='site'&&!paused)siteUp();if(mode=='craft'&&!paused)buildUp();if(mode=='task'&&task.kind=='rig'&&task.drag&&!paused)releaseHose();if(mode=='service'&&garage.drag){garage.drag=false;garage.drop=true}if(mode=='hook'&&exam.drag){exam.drag=false;if(exam.lifted&&Math.hypot(exam.x-497,exam.y-331)<29)linked();else say('Løft først, senk så på kula')}if(mode=='desk'&&desk.drag){desk.drag=false;desk.drop=true}g.drag=false;task.drag=false;if(mode=='travel'&&!paused)releaseGear();trip.drag=false;if(mode!='game'||!m.drag)return;m.drag=false;let n=m.n
 if(m.type==0&&Math.abs(m.box.x-408-n%3*93)<69&&Math.abs(m.box.y-402+Math.floor(n/3)*65)<55){beep();if(++m.n==6){mode='travel';trip={postal:true,dest:-4,automatic:true,gear:0,pos:0,vel:0,turn:0,distance:0}}}
 if(m.type==2&&!paused&&!m.jam&&!m.stop&&canDrop()){
 m.pipe=sparePipe()
@@ -3856,7 +3856,8 @@ function bjarteReward(){
  const sceneId=s.toastJob
  s.toastJob=null;s.bjarteTrip=null;let j=({wall:0,tire:1,sofa:2})[sceneId]+3*(Math.floor(s.b/3)%2);if(s.junk[j]+s.wall.filter(k=>k==j).length>s.junk[(j+3)%6]+s.wall.filter(k=>k==(j+3)%6).length)j=(j+3)%6;s.junk[j]++;s.b++;m={id:4,pay:0,j};mode='reward';scene='';save();beep(820,.25)}
 function extraPress(){
-if(scene=='wall'||scene=='sofa'||scene=='tire'){
+if(scene==='wall')return grabWall()
+if(scene=='sofa'||scene=='tire'){
 let w=scene=='sofa'?126:scene=='tire'&&g.n>=4?52:43
 if(hit(g.x-w,g.y-58,w*2,116)){g.drag=true;g.ox=mx-g.x;g.oy=my-g.y}}
 }
@@ -3882,12 +3883,6 @@ if(g.n<4){wheel(a,b,75);for(let i=0;i<4;i++){let l=a+Math.cos(i*1.57)*41,h=b+Mat
 if(i==g.n&&g.drag&&Math.hypot(g.x-l,g.y-h)<25){g.progress=(g.progress||0)+dt*(boostEnd>t?2:1);D(l,h,Math.min(10,g.progress*24),mint);if(g.progress>.4){g.n++;g.progress=0;beep();if(g.n==4)Object.assign(g,{x:153,y:394,vx:0,vy:0,drag:false})}}}
 if(g.n<4){box(g.x-8,g.y,17,67,steel);D(g.x,g.y,22,ink);D(g.x,g.y,17,steel);D(g.x,g.y,9,ink)}}
 else{D(a,b,58,ink);D(a,b,36,gold);wheel(g.x,g.y,53);if(!g.drag&&Math.hypot(g.x-a,g.y-b)<50)stage('cleanup')}
-}else{
-for(let i=0;i<12;i++){if(g.hits[i])continue;let l=516+i%3*110,h=151+Math.floor(i/3)*79
-box(l,h,109,78,i%2?wood:'#b75938',white,3)
-if(g.drag&&Math.abs(g.x-l-54)<70&&Math.abs(g.y-h-39)<54&&Math.hypot(g.vx,g.vy)>235){g.hits[i]=true;g.n++;beep(105);for(let j=0;j<6;j++)g.bits.push({x:l+45,y:h+35,vx:Math.random()*460-230,vy:-Math.random()*300});if(g.n==12)stage('cleanup')}}
-for(let b of g.bits){b.x+=b.vx*dt;b.vy+=900*dt;b.y=Math.min(459,b.y+b.vy*dt);R(b.x,b.y,18,15,wood)}
-box(g.x-8,g.y,16,81,wood);box(g.x-39,g.y-22,78,44,steel);R(g.x-22,g.y-17,8,32,white)
 }
 }
 function vehicle(dt){
@@ -3923,14 +3918,15 @@ if(team?g.n>=8:Math.max(g.score,g.other)>=3){g.result=team?'Dere klarte det!':g.
 function extra(dt){g.time+=dt
 if(scene==='arena')return arena.frame(dt)
 if(scene==='toast')return toast46(dt)
+if(scene==='wall')return demolish(dt)
 if(['pc','bill','discord'].includes(scene))return pcUI()
 
 background();R(0,0,960,540,'#091a37aa')
 if(scene=='receipt'||scene=='result'){box(98,142,764,262);T(g.result||'Jakob',480,195,32,gold);T(g.result?'Ny runde?':'Legg inn timene dine på PCen din også får du betalt senere.',480,264,19)
 btn(315,315,330,60,'Fortsett',()=>g.result?openScene('discord'):leave(),mint);return}
-let [title,tip]=({wall:['Bjarte • Riv veggen','Grip slegga med musa og sving den raskt mot mursteinene.'],sofa:['Bjarte • Sofa gjennom døra','Løft sofaen over terskelen. A/D roterer. Slipp i grønt felt.'],tire:['Bjarte • Dekkskift',g.n<4?'Dra nøkkelen og hold den på hver gule mutter.':'Dra det nye hjulet til navet og slipp.'],drive:[g.pipes?'Brønnboring   /   Rygg stålrørene til riggen':g.kristoffer?'Kristoffer • Rygg til garasjen':'Jakob • Rygg med henger','Rygg hengeren inn i grønt felt. Motstyr for å rette opp. Mus eller WASD.'],crane:['Jakob • Kranfører','Dra med musa eller bruk WASD. Løft lasten over stabelen til grønt felt.'],vs:['Mot Kristian','Flytt musa opp og ned. Først til tre.'],fast:['Mot Fredrik','Flytt musa opp og ned. Først til tre.'],coop:['På lag med Kristian','Flytt musa opp og ned. Hold ballen i spill i åtte slag.']})[scene]
+let [title,tip]=({sofa:['Bjarte • Sofa gjennom døra','Løft sofaen over terskelen. A/D roterer. Slipp i grønt felt.'],tire:['Bjarte • Dekkskift',g.n<4?'Dra nøkkelen og hold den på hver gule mutter.':'Dra det nye hjulet til navet og slipp.'],drive:[g.pipes?'Brønnboring   /   Rygg stålrørene til riggen':g.kristoffer?'Kristoffer • Rygg til garasjen':'Jakob • Rygg med henger','Rygg hengeren inn i grønt felt. Motstyr for å rette opp. Mus eller WASD.'],crane:['Jakob • Kranfører','Dra med musa eller bruk WASD. Løft lasten over stabelen til grønt felt.'],vs:['Mot Kristian','Flytt musa opp og ned. Først til tre.'],fast:['Mot Fredrik','Flytt musa opp og ned. Først til tre.'],coop:['På lag med Kristian','Flytt musa opp og ned. Hold ballen i spill i åtte slag.']})[scene]
 box(12,10,936,83);T(title,32,37,22,gold,'left');T(tip,32,68,17,white,'left',740);btn(804,28,128,46,'Avslutt',leave)
-if(['sofa','wall','tire'].includes(scene))workshop(dt)
+if(['sofa','tire'].includes(scene))workshop(dt)
 else if(['drive','crane'].includes(scene))vehicle(dt)
 else pong(dt)
 }

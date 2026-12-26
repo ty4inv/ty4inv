@@ -357,3 +357,185 @@ function repair46(p,q,dt){
  }
  if(!down)salvBenchDrag=''
 }
+
+// Bjarte's living room. Rows are stored bottom first so support propagates upward.
+function prepareWall(){
+  const bricks=[]
+  for(let row=0;row<5;row++){
+    for(let l=316-row%2*57;l<886;l+=114){
+      const x=Math.max(l,316),w=Math.min(886,l+114)-x
+      bricks.push({x,w,row,y:396-row*68,hp:2,tone:bricks.length%4})
+    }
+  }
+  g.wall={bricks,boards:[0,0,0],held:-1,wait:0,shake:0,slow:0}
+  g.x=150;g.y=287
+}
+function grabWall(){
+  if(!g.wall)prepareWall()
+  const a=g.wall
+  if(a.end)return
+  if(g.n<3){
+    a.held=a.boards.findIndex((p,i)=>p<1&&hit(317,152+i*102,568,83))
+    if(a.held<0)return
+    a.start=my
+  }else if(!hit(g.x-71,g.y-54,142,155))return
+  g.drag=true;g.ox=mx-g.x;g.oy=my-g.y
+}
+function wallBurst(x,y,color,n){
+  for(let i=0;i<n;i++){
+    const dust=i%3===0
+    g.bits.push({x,y,vx:Math.random()*440-220,vy:-Math.random()*300,
+      size:4+Math.random()*13,angle:0,dust,life:dust?.45:1.45,color:i%2?color:'#efb688'})
+  }
+}
+function breakBrick(b){
+  b.hp=0
+  wallBurst(b.x+b.w/2,b.y+32,'#a34a36',13)
+}
+function swingHammer(a,dt){
+  a.wait-=dt;a.slow-=dt
+  if(!g.drag){g.vx=g.vy=0;return}
+  // Substeps keep fast swipes from skipping thin end bricks on slow devices.
+  const steps=Math.max(1,Math.ceil(dt*150)),h=dt/steps
+  for(let j=0;j<steps;j++){
+    const dx=clamp(mx-g.ox,55,905)-g.x,dy=clamp(my-g.oy,136,446)-g.y
+    g.vx+=(dx*320-g.vx*30)*h;g.vy+=(dy*320-g.vy*30)*h
+    g.x+=g.vx*h;g.y+=g.vy*h
+    if(a.wait>0)continue
+    const b=a.bricks.find(b=>b.hp&&g.x>=b.x&&g.x<b.x+b.w&&g.y>=b.y&&g.y<b.y+68)
+    if(!b)continue
+    const speed=Math.hypot(g.vx,g.vy)*(boostEnd>t?2:1)
+    if(speed<265){if(speed>65)a.slow=.7;continue}
+    a.slow=0;a.wait=.16;a.shake=1
+    g.vx*=-.2;g.vy*=-.2
+    if(b.hp===2&&speed<1100){
+      b.hp=1;wallBurst(g.x,g.y,'#ce7353',7);beep(134,.07)
+    }else{
+      breakBrick(b);beep(78,.15)
+      for(const u of a.bricks){
+        if(u.hp&&u.row&&!a.bricks.some(v=>v.hp&&v.row===u.row-1&&v.x<u.x+u.w&&v.x+v.w>u.x))breakBrick(u)
+      }
+      if(!a.bricks.some(b=>b.hp)){a.end=.8;g.drag=false;return}
+    }
+  }
+}
+function brickFace(b){
+  const {x,y,w,tone}=b
+  R(x,y,w,68,'#c9ab8a')
+  box(x+2,y+2,w-4,64,['#c35f43','#bd5538','#d27a50','#b85743'][tone],'#813c32',3)
+  R(x+6,y+5,w-12,4,'#f59b69');R(x+6,y+56,w-12,6,'#923e31')
+  for(let i=0;i<8;i++){
+    const u=x+9+(i*23+y)% (w-24),v=y+14+(i*17+x)%37
+    R(u,v,4+i%5,3,i%2?'#ffe29e40':'#46253344')
+  }
+  if(b.hp===1){
+    for(let i=0;i<16;i++){
+      const u=x+w/2+Math.round(Math.sin(i*.73)*2)*4
+      R(u-2,y+i*4,9,5,'#532725');R(u+6,y+i*4,3,5,'#f69967')
+      if(i<7)R(x+w/2-i*4,y+24+i*3,6,4,'#532725')
+    }
+  }
+}
+function wallRoom(){
+  R(0,0,960,540,'#224450')
+  for(let x=0;x<960;x+=32)R(x,93,28,378,'#305460')
+  R(0,453,960,20,'#c0a882')
+  for(let i=0;i<5;i++){
+    R(0,473+i*15,960,14,i%2?'#76503e':'#865e49')
+    for(let j=i*49;j<960;j+=188)R(j,473+i*15,3,15,'#52382f')
+  }
+  box(295,104,612,369,'#436e73','#172c35',21)
+  R(316,124,570,12,'#284753')
+  box(374,166,206,174,'#92d6df','#efdbb7',9)
+  R(383,253,188,78,'#6ba9a4')
+  for(let j=0;j<9;j++){
+    for(let k=0;k<6;k++)R(399+j*19-k*3,228+Math.sin(j*2)*16+11*k,6+k*6,14,'#377b70')
+  }
+  R(473,170,8,166,'#efdbb7');R(382,232,191,8,'#efdbb7');R(366,335,223,9,'#dfc295')
+  R(316,414,570,52,'#895e45');R(316,404,570,10,'#eacaa3')
+  box(550,320,235,104,'#b66a38',ink,5)
+  for(let x of [564,667]){box(x,330,99,55,'#e39c53','#8a422d');box(x,382,99,29,'#ffc270','#8a422d')}
+  for(let x of [531,758])box(x,359,42,71,'#cd763b')
+  R(825,203,6,226,ink);R(807,424,43,7,ink);D(828,237,20,'#ffd680')
+  for(let i=0;i<8;i++)R(804-i*3,187+i*7,48+i*6,7,i%2?'#f2b356':'#ffd284')
+  box(628,162,111,120,'#213c4a','#ce965c',7);D(681,205,21,'#f19458')
+  T('ÅSANE',683,251,19,'#f7dfad')
+  for(let x of [297,886]){R(x,108,18,359,'#ae7148');R(x,110,4,358,'#eab471')}
+  R(296,106,608,18,'#c48a58');R(296,106,608,4,'#efbc84')
+}
+function pullBoard(a){
+  if(g.drag&&a.held>=0){
+    const i=a.held
+    a.boards[i]=clamp((my-a.start)/(boostEnd>t?45:78),0,1)
+    if(a.boards[i]===1){
+      g.drag=false;g.n++;a.shake=.55;beep(192,.09)
+      wallBurst(598,196+i*102,'#c88a4e',15)
+      g.bits.push({x:598,y:215+i*102,vx:80,vy:-45,angle:0,board:true,life:.73})
+    }
+  }else if(a.held>=0&&a.boards[a.held]<1)a.boards[a.held]=0
+}
+function demolish(dt){
+  if(!g.wall)prepareWall()
+  const a=g.wall
+  if(a.end){
+    a.end-=dt
+    if(a.end<=0)return stage('cleanup')
+  }else if(g.n===3)swingHammer(a,dt)
+  else pullBoard(a)
+  const hammer=g.n===3,left=a.bricks.filter(b=>b.hp).length
+  a.shake=Math.max(0,a.shake-dt*5)
+  c.save();c.translate(Math.round(Math.sin(g.time*104)*a.shake*4),0)
+  wallRoom()
+  for(const b of a.bricks)if(b.hp)brickFace(b)
+  a.boards.forEach((p,i)=>{
+    if(p===1)return
+    local(601,193+i*102+p*35,1,()=>{
+      c.rotate(p*(i===1?-.09:.09))
+      R(-285,-26,574,73,'#30170e7a');plank(-285,-34,570,68)
+      for(let j=0;j<26;j++)R(-270+(j*97+i*61)%465,-25+(j*13)%49,22+j%5*12,2,j%2?"#7b351449":"#ffd89260")
+      for(const u of [-248,248]){D(u,0,10,ink);D(u,0,7,steel);R(u-5,-4,8,3,white)}
+      box(-84,-23,168,46,ink,p?mint:gold,2)
+      T('↓  DRA NED',0,0,19,p?mint:gold)
+      R(-82,16,164*p,5,mint)
+    })
+  })
+  for(const b of g.bits){
+    b.life-=dt;b.x+=b.vx*dt;b.y+=b.vy*dt;b.angle+=dt*b.vx*.018
+    if(b.dust){c.save();c.globalAlpha=clamp(b.life*.6,0,1);D(b.x,b.y,b.size+(.45-b.life)*60,'#ffe4ba');c.restore();continue}
+    b.vy+=1180*dt
+    if(!b.board&&b.y>492){b.y=492;b.vy*=-.24;b.vx*=.58}
+    local(b.x,b.y,1,()=>{
+      c.rotate(b.angle)
+      if(b.board)plank(-285,-34,570,68)
+      else box(0,0,b.size+4,b.size,b.color,'#6b392b',2)
+    })
+  }
+  g.bits=g.bits.filter(b=>b.life>0)
+  c.restore()
+  box(12,10,936,83)
+  T('Bjarte   /   Riv veggen',32,37,22,gold,'left')
+  T(!hammer?'Dra hvert bord ned til det løsner.':left?'Grip slegga og sving raskt. Slå ut de nederste steinene for å få et ras.':'Veggen er nede! Nå må vi rydde.',32,68,17,white,'left',740)
+  btn(804,28,128,46,'Avslutt',leave)
+  box(22,121,250,338,'#132b39',ink,4)
+  T(hammer?'02   /   MURSTEIN':'01   /   TREVERK',147,153,19,mint)
+  const count=hammer?a.bricks.length-left:g.n,total=hammer?a.bricks.length:3
+  T(count+' / '+total,147,195,29,white)
+  R(46,221,202,8,ink);R(46,221,202*count/total,8,mint)
+  if(!hammer&&bjarteSprite.naturalWidth){
+    c.save();c.beginPath();c.rect(33,239,228,168);c.clip()
+    c.drawImage(bjarteSprite,65,244,164,400);c.restore()
+  }
+  T(!hammer?'«Pass på sofaen!»':a.slow>0?'Mer fart!':g.drag?'Sving fram og tilbake':'Grip slegga',147,430,17,gold)
+  if(hammer&&left){
+    local(g.x,g.y,1,()=>{
+      c.rotate(clamp(-g.vx*.00036,-.95,.95)+(g.drag?0:.18))
+      box(-12,0,24,96,'#d58438',ink,3);R(-7,15,5,70,'#ffc35f')
+      box(-14,62,28,40,'#263b4b',ink,3)
+      for(let y=67;y<100;y+=8)R(-10,y,20,3,'#587183')
+      box(-49,-23,98,46,'#61768b',ink,4)
+      R(-44,-18,88,8,'#cfdde5');R(-44,10,88,8,'#38485b')
+      for(let x of [-51,36])box(x,-24,15,48,'#aabac6',ink,3)
+      box(-17,-20,34,40,'#ec952d',ink,3);R(-12,-16,24,7,gold)
+    })
+  }
+}
