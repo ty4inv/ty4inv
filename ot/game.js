@@ -647,7 +647,7 @@ if(s.sparesK[1]==2){box(46,-85,64,25,ink,steel,2);for(let u of [59,97]){D(u,-73,
 function kTrailer(l,b,z){if(s.sparesK[2]==2)local(l,b,z,()=>{for(let i=0;i<13;i++){let h=-143+Math.abs(Math.sin(i*.53))*9;if(s.kPower[2])D(28+i*23,h,11,'#ffef9736');D(28+i*23,h,4,s.kPower[2]?i%2?gold:white:'#566273')}})}
 
 
-const repairs=['Takplater','Isolasjon','Ytterdør','Drite rør'],pcItems=['PC','Gaming-PC'],furn=['Sofa','Stereo','TV'],auto=['Startbatteri','Oljesett',...parts,'Markise','Vinterhjul','Automat gir'],food=['Matpose','Eplemost'],stores=['Byggmax','POWER','MENY','Vinmonopolet','Jula'],goods=[[...repairs,kitName,'Sikringsboks'],pcItems,['Gorbis','Frossenpizza','Matpose','Eplemost'],['Prosecco','Minttu','Sprit','Vin'],[...gearNames,...houseTools]],costs=[[350,400,450,260,175,250],[650,950],[35,59,85,29],[159,249,319,145],[250,400,450,350,230,90,125,170]]
+const repairs=['Takplater','Isolasjon','Ytterdør','Drite rør'],pcItems=['Ronketoppen','Gaming-PC'],furn=['Sofa','Stereo','TV'],auto=['Startbatteri','Oljesett',...parts,'Markise','Vinterhjul','Automat gir'],food=['Matpose','Eplemost'],stores=['Byggmax','POWER','MENY','Vinmonopolet','Jula'],goods=[[...repairs,kitName,'Sikringsboks'],pcItems,['Gorbis','Frossenpizza','Matpose','Eplemost'],['Prosecco','Minttu','Sprit','Vin'],[...gearNames,...houseTools]],costs=[[350,400,450,260,175,250],[650,950],[35,59,85,29],[159,249,319,145],[250,400,450,350,230,90,125,170]]
 const loc=()=>room?2:inside?1:0,floorY=()=>room?474:inside?482:420
 
 // Husets fire reparasjoner lagres hver for seg.
@@ -1094,7 +1094,7 @@ row(5,'Småjobb • bygg en benk',()=>start(5))}}
 if(phone==apps[3])label(atCentre()?'Til tunet':s.money+' kr',913,94,16,mint,'right');if(phone==apps[3])extraGoods(item,true);if(phone==apps[3])item(437,28,'Prosjektdeler',()=>openMarket(null,false),gold);if(phone==apps[3])auto.forEach((v,i)=>{
 let cost=[0,80,150,150,150,120,180,500][i],owned=i==7&&(s.installed.includes(v)||s.drops.some(d=>d.a==v)||s.bag==v)
 item(122+i*32,30,v+'   '+(owned?s.installed.includes(v)?'✓ Montert':'Bestilt':cost+' kr'),()=>{if(!owned)sendItem(v,cost);else say(s.installed.includes(v)?'Automatgir er montert':'Ta pakken med til bilen og trykk E')},i==7?mint:navy);carArt(v,655,137+i*32,31)})
-if(phone===apps[4])stores.forEach((a,j)=>item(128+66*j,61,a,()=>{if(mode==='mall'){phone='';mallTarget=doors[j]}},navy,['Husmaterialer og tilhenger','PC og gaming-PC','Mat og drikke','Vin og brennevin','Jobbutstyr og husverktøy'][j]))
+if(phone===apps[4])stores.forEach((a,j)=>item(128+66*j,61,a,()=>{if(mode==='mall'){phone='';mallTarget=doors[j]}},navy,['Husmaterialer og tilhenger','Ronketoppen og gaming-PC','Mat og drikke','Vin og brennevin','Jobbutstyr og husverktøy'][j]))
 if(phone==apps[5]){
 gearNames.forEach((a,i)=>info(i,(s.up[i]?'✓ ':'Jula • ')+a))
 ;['Bil • halvert slitasje','Hus • 20 % rabatt'].forEach((a,j)=>{let i=j+4;row(i,a+(s.up[i]?' ✓':' • 300'),()=>{if(!s.up[i])purchase(300,()=>s.up[i]=true)},s.up[i]?mint:navy)})}
@@ -1110,7 +1110,7 @@ function action(){if(!loc()&&Math.abs(x-mailX)<65&&near()<0)return 'Sjekk postka
 if(room){
   if(s.bag&&!heldLK())return (repairs.includes(s.bag)?'Fiks • ':'Installer ')+s.bag
   if(x<183)return 'Gå ut'
-  if(s.pc&&Math.abs(x-584)<100)return 'Bruk PC'
+  if(s.pc&&Math.abs(x-584)<100)return 'Bruk '+pcItems[s.pc-1]
   return ''
 }
 if(inside)return x>733?'Gå ut':x<313?'Sov':x>496?'Bruk mikroen':''
@@ -1247,13 +1247,7 @@ function home(){
   if(s.pc){
     for(let j of [505,653])box(j,379,14,58,wood)
     box(492,372,190,15,'#b87a49')
-    box(535,357,55,16,navy)
-    box(510,295,107,66,'#184660')
-    for(let j=0;j<5;j++)R(515,300+j*11,97,11,['#28527f','#43789e','#6dafba','#37685c','#244f4f'][j])
-    T('ØT OS',564,327,16,white)
-    box(625,312,44,61,navy)
-    for(let h of [328,354]){D(647,h,11,s.pc===2?'#bd8aff':steel);D(647,h,7,ink)}
-    R(527,368,76,5,ink)
+    pcHardware(584,374,1,s.pc===2)
   }
   if(s.installed.includes('Sofa')){
     for(let j of [716,889])box(j,421,15,19,wood)
@@ -1289,7 +1283,7 @@ const finds=[
 const scrapyardArt=new Image,findArt=[loadSprite('scrap0'),loadSprite('scrap1')]
 scrapyardArt.src='assets/027.png'
 s.projects??=[];s.sales??=[]
-let salvBench=null,garagePage=0,marketPage=0,salvBenchDrag='',torque=0
+let salvBench=null,garagePage=0,marketPage=0,salvBenchDrag=''
 const findName=p=>finds[p.id][0],outlay=p=>p.cost+p.parts.reduce((v,q)=>v+(q.bought?q.cost:0),0),
 netText=v=>(v>0?'+':'')+v+' kr',finished=p=>p.parts.every(q=>q.bolts===3)
 function findPic(p,l,h,w){
@@ -1369,7 +1363,7 @@ function stockScene(dt){
  btn(l+15,392,266,48,lot?p.sold?'Lastet':s.salvageLoad?'Henger full':'Kjøp og last':finished(p)?'Åpne FINN':'På arbeidsbenken',()=>{
  if(lot)return buyFind(p)
  if(finished(p))return openMarket(p,true)
- salvBench=p;salvBenchDrag='';torque=0},lot&&s.salvageLoad?navy:mint)})
+ salvBench=p;salvBenchDrag=''},lot&&s.salvageLoad?navy:mint)})
  if(!list.length){pill(145,205,670,110,'#09152aee');T('Her er det plass til ditt første prosjekt',480,240,24,gold);T('Koble til en henger og kjør til Bossdyngen.',480,280,19)}
  R(0,469,960,71,'#09152af0')
  if(lot)T(s.salvageLoad?findName(s.salvageLoad)+' på hengeren  •  Kjør hjem for å losse i garasjen':s.hitch?'Plass til ett funn per tur  •  Deler selges hos Biltema':'Du trenger henger  •  Kjøp på FINN eller lån hos Byggmax',480,504,19,gold)
@@ -1386,7 +1380,7 @@ function salvBenchScene(dt){
  let p=salvBench,q=p.parts.find(q=>q.bolts<3)
  pill(22,99,545,417,'#101d34ed');pill(580,99,358,417,'#101d34fa')
  T(findName(p),48,134,26,gold,'left');T(outlay(p)+' kr brukt',542,134,17,white,'right')
- findPic(p,292,307,354)
+ if(!q||!q.bought)findPic(p,292,307,354)
  T('ARBEIDSORDRE',608,135,19,mint,'left')
  p.parts.forEach((a,i)=>{
  let y=177+i*43
@@ -1394,39 +1388,9 @@ function salvBenchScene(dt){
  T(a.name,610,y,17,white,'left',196);T(a.bolts===3?'Ferdig':a.bought?'På lager':a.cost+' kr',905,y,16,a.bought?mint:gold,'right')})
  if(!q){T('Klar for salg!',755,346,23,mint);btn(603,412,313,68,'Selg på FINN',()=>openMarket(p,true),mint);return}
  if(!q.bought){T('Mangler '+q.name.toLowerCase(),758,350,18,gold);btn(603,409,313,66,'Kjøp deler hos Biltema',()=>openMarket(p,false),gold);return}
- let i=p.parts.indexOf(q),[l,h]=[[302,309],[244,263],[353,357]][i]
- function component(x,y){
- pill(x-46,y-12,92,24,steel)
- if(/reim|Kjede|slange|snor/i.test(q.name)){
- pill(x-37,y-24,74,48,ink);pill(x-32,y-19,64,38,navy)
- for(let a of [-15,15]){D(x+a,y,16,steel);D(x+a,y,12,ink);hex(x+a,y,7,gold)}
- }else if(/plugg|bolter|demper|spole/i.test(q.name)){
- box(x-11,y-39,22,78,steel);hex(x,y,19,ink);hex(x,y,15,gold)
- for(let j=0;j<6;j++){R(x-13,y-36+4*j,26,2,white);R(x-9,y+14+4*j,18,2,navy)}
- }else{
- for(let j=0;j<8;j++)local(x,y,1,()=>{c.rotate(j*Math.PI/4);box(-7,-34,14,16,steel,ink,2)})
- D(x,y,29,steel);D(x,y,22,navy);D(x,y,15,gold);D(x,y,9,ink)}
- for(let j of [-1,1]){D(x+j*43,y,14,steel);D(x+j*43,y,10,ink)}}
- if(q.fitted)component(l,h)
- else{D(l,h,46,'#6bf3bd77');D(l,h,34,navy);T('+',l,h,36,mint)}
- T(q.fitted?'Hold nøkkelen på hver bolt':'Dra delen til det grønne festet',759,317,18,mint)
- T(q.fitted?'Bolter  '+(q.bolts===0?0:1)+' / 2':q.name,759,476,18,gold)
- let drag=salvBenchDrag&&down&&!phone
- if(!phone&&!paused)buttons.push([678,352,170,100,()=>salvBenchDrag=q.fitted?'key':'part'])
- if(!q.fitted){
- component(drag?mx:759,drag?my:401)
- if(salvBenchDrag==='part'&&!down&&!phone&&Math.hypot(mx-l,my-h)<54){q.fitted=true;save();beep()}}
- else{
- let contact=false
- for(let b=0;b<2;b++){
- let u=l+(b?43:-43),done=q.bolts&(1<<b),on=drag&&!done&&Math.hypot(mx-u,my-h)<28
- D(u,h,18,done?mint:gold);hex(u,h,13,ink);hex(u,h,9,steel,on?torque*10:0)
- if(on){contact=true;torque+=dt;R(111,470,370,10,navy);R(111,470,370*Math.min(1,torque/.65),10,mint)
- if(torque>=.65){q.bolts|=1<<b;torque=0;save();beep(380);if(q.bolts===3)salvBenchDrag=''}}}
- if(!contact)torque=0
- if(drag)wrench(mx,my,-.65+Math.sin(t*14)*.22);else wrench(695,415,-.22)}
- if(!down||phone)salvBenchDrag=''}
-const saleList=ads=>s.projects.filter(p=>finished(p)===ads)
+ repair46(p,q,dt)
+}
+
 function openMarket(p,ads){salvBenchDrag='';marketPage=Math.max(0,saleList(ads).indexOf(p));phone=ads?'Mine annonser':'Prosjektdeler'}
 function bidCount(p){return clamp(Math.floor((s.clock-p.posted)/8),0,3)}
 function advertise(p){
@@ -2588,6 +2552,19 @@ function changeGear(a,n){
   if(n>=4)a.cruised=true
   beep(195,.09)
 }
+function gearTarget(current,advice){
+  // A wide gate, with a small neutral band. Prefer the suggested gear on a close call.
+  if(mx<0||mx>319||my<309||my>560||Math.abs(my-438)<11)return 0
+  const row=my<438?1:0
+  const choices=[current,advice,current-1,current+1].filter(i=>i>=1&&i<=6&&i%2===row)
+  let best=0,score=Infinity
+  for(const n of choices){
+    const dx=Math.abs(mx-stickSlots[n][0])
+    const cost=dx-(n===advice?16:0)
+    if(dx<=68&&cost<score){score=cost;best=n}
+  }
+  return best
+}
 function mapStick(a){
   const [l,h]=stickSlots[a.gear]
   const advised=shiftAdvice(a)
@@ -2604,19 +2581,21 @@ function mapStick(a){
     if(i===advised)D(x,y,20,mint)
     T(i,x,y,17,i===advised?ink:white)
   }
+  const target=gearTarget(a.gear,advised)
   if(a.shifting&&!paused){
     if(Math.abs(my-438)<25||Math.abs(mx-l)>28||(my-438)*(h-438)<0)a.neutral=true
     if(!down){
       a.shifting=false
-      const n=stickSlots.findIndex(([x,y],i)=>i&&Math.hypot(mx-x,my-y)<36)
-      if(n!==a.gear)changeGear(a,n)
+      if(target&&target!==a.gear)changeGear(a,target)
     }
   }
-  const x=a.shifting&&a.neutral?clamp(mx,68,232):l
-  const y=a.shifting?Math.abs(x-68-Math.round((x-68)/82)*82)<27?clamp(my,386,490):438:h
+  const spot=stickSlots[a.shifting?target||a.gear:a.gear]
+  const x=a.shifting&&!target?clamp(mx,68,232):spot[0]
+  const y=a.shifting&&!target?clamp(my,386,490):spot[1]
+  if(a.shifting&&target&&target!==a.gear)D(x,y,31,mint)
   D(x+3,y+4,26,ink);D(x,y,24,steel);D(x,y,20,'#263441')
-  R(x-10,y-14,20,3,'#627685');T(a.gear,x,y,18)
-  buttons.push([l-32,h-32,64,64,()=>{a.gripping=false;a.shifting=true;a.neutral=false}])
+  R(x-10,y-14,20,3,'#627685');T(a.shifting&&target?target:a.gear,x,y,18)
+  buttons.push([l-43,h-43,86,86,()=>{a.gripping=false;a.shifting=true;a.neutral=false}])
 }
 function mercedesStar(){
   D(0,0,33,steel);D(0,0,29,ink)
@@ -2696,6 +2675,10 @@ interiors.src='assets/016.png'
 
 s.paid??=[]
 if(s.pending){s.paid.push(s.pending[1]);s.plaza=doors[s.pending[0]];s.pending=null}
+// Older saves may contain a purchased PC in transit.
+for(const list of [s.paid,s.cargo])list.forEach((v,i)=>{if(v==='PC')list[i]=pcItems[0]})
+if(s.bag==='PC')s.bag=pcItems[0]
+for(const item of s.drops)if(item.a==='PC')item.a=pcItems[0]
 if(!s.license){if(s.order===0)s.order=-1;if(s.hitch){s.hitch=false;if(s.cargo.length>2)s.drops.push(...s.cargo.splice(2).map((a,i)=>({l:0,x:933+i*62,y:420,v:0,a})))}}
 let aisle=72,cart=[],exam=null
 const roomLeft=()=> (s.truck?8:s.hitch?6:2)-s.cargo.length-s.paid.length
@@ -2779,7 +2762,7 @@ let item=goods[j][i]
 if(item===fuseName&&(s.fuseMounted||supplyStatus(item)))return say(s.fuseMounted?'Allerede montert':supplyStatus(item))
 if(j===0&&i<4&&(s.repaired[i]||supplyStatus(item)))return say(s.repaired[i]?'Allerede ferdig':item+' • '+supplyStatus(item));if(j==4&&(ownTool(i)||cart.includes(i)))return say('Du har allerede valgt dette utstyret');if(item==kitName&&(s.cargo.includes(item)||cart.includes(i)))return say('Materialpakken ligger i bilen eller kurven');if(j==1){let owned=[...s.cargo,...s.drops.map(d=>d.a),...cart.map(k=>goods[j][k]),s.bag]
 if(s.pc>i||owned.includes(item))return say('PC-en er allerede kjøpt eller i kurven')
-if(i==1&&!s.pc&&!owned.includes('PC'))return say('Velg vanlig PC først')}
+if(i==1&&!s.pc&&!owned.includes(pcItems[0]))return say('Velg Ronketoppen først')}
 cart.push(i);beep()}
 function hire(){if(s.ownTrailer&&!s.hitch&&s.leak)return say('Fiks oljelekkasjen først')
 if(s.hitch){if(s.cargo.length+cart.length+s.paid.length>2)return say('Lasten får ikke plass uten henger');s.hitch=false;save();return}
@@ -2822,7 +2805,7 @@ function shop(dt){
  T(j===3?name+(i?' +3':' +5'):name,l,184,17,white,'center',147)
  local(l,242,.86,()=>{local(-l,-365,1,()=>{
  if(j==4&&i>=4){if(i==4)icon(9,l,363,85);if(i==5){box(l-54,357,55,20,gold);box(l,360,50,13,steel)}if(i==6){box(l-63,351,126,24,gold);D(l,363,9,mint)}if(i==7)local(l+40,367,.75,()=>wrench(0,0,3.3))}else if(j==4)julaTool(i,l);else if(j==0&&i==3){for(let z=-1;z<=1;z++){D(l+z*38,367,21,steel);D(l+z*38,367,13,ink)}}else if(j===0&&i===5)cabinet(l,365,.29);else if(j==0&&i==4){box(l-52,340,58,53,white);box(l-56,338,66,13,steel);icon(11,l+30,362,71)}else if(j==3)bottle(name,l,362,.85)
-else if(j==1){box(l-56,337,112,57,i?'#8053c2':'#2679a7');T(i?'GAME':'PC',l,365,17);R(l-66,390,132,7,steel)}
+else if(j==1)pcHardware(l,401,.84,i===1)
 else if(j==2){box(l-46,345,92,50,[red,wood,mint,gold][i]);T(['GORBIS','PIZZA','MAT','EPLE'][i],l,371,16,ink)}
 else if(!i){for(let k=0;k<3;k++)box(l-59,350+k*15,118,15,steel)}
 else if(i==1){D(l,363,33,gold);D(l,363,19,wood);D(l,363,12,gold)}
@@ -3050,7 +3033,8 @@ let a=trip
 if(a.turning&&!a.on){a.turn=clamp(Math.atan2(mx-181,405-my),0,1.84)
 if(a.turn>1.44){a.on=true;a.turning=false;a.turn=.86;motor.currentTime=0;motor.play().catch(()=>say('Nettleseren blokkerte motorlyden'))}}
 if(!a.drag)return
-if(a.automatic){a.slider=clamp(my,337,475);return}
+if(a.automatic){a.slider=my>=421?475:clamp(my,337,475);return}
+if(Math.abs(mx-651)<=83&&my<=397&&my>=273){a.knob=gate[1];return}
 let [x,y]=gate[a.gear],lane=clamp(Math.round((mx-651)/102),0,2)*102+651
 if(!a.neutral&&(Math.abs(my-405)<24||Math.abs(mx-x)>38||(my-405)*(y-405)<0))a.neutral=true
 a.knob=a.neutral?[clamp(mx,651,855),405]:[x,clamp(my,349,461)]
@@ -3060,12 +3044,12 @@ let a=trip
 if(!a.on){if(Math.hypot(mx-181,my-374)<78)a.turning=true;else say('Vri nøkkelen med klokka først');return}
 if(a.gear>=6||a.automatic&&a.gear)return
 let [x,y]=a.automatic?[748,337]:gate[a.gear]
-if(Math.hypot(mx-x,my-y)<43){a.drag=true;a.knob=[x,y];a.neutral=!a.gear;a.slider=337}
+if(Math.hypot(mx-x,my-y)<60){a.drag=true;a.knob=[x,y];a.neutral=!a.gear;a.slider=337}
 else say('Grip girspaken og dra den til det markerte giret')}
 function releaseGear(){let a=trip;turn()
 if(a.turning&&!a.on)say('Vri helt til START')
-if(a.drag&&a.automatic){if(my>=452&&Math.abs(mx-748)<98){a.gear=4;beep(157)}else say('Dra spaken helt ned til D')}
-else if(a.drag){let [l,h]=gate[a.gear+1];if(Math.hypot(mx-l,my-h)>43)say('Velg '+(a.gear+1)+'. gir')
+if(a.drag&&a.automatic){if(my>=421&&Math.abs(mx-748)<145){a.gear=4;beep(157)}else say('Dra spaken helt ned til D')}
+else if(a.drag){let [l,h]=gate[a.gear+1];if(Math.abs(mx-l)>83||Math.abs(my-h)>76||my>397)say('Velg '+(a.gear+1)+'. gir')
 else if(!readyGear(a))say('Vent på grønt før du girer opp')
 else{a.gear++;beep(157)}}
 a.turning=a.drag=false;if(!a.on)a.turn=0}
@@ -3776,6 +3760,7 @@ if(phone=='NAF')return callNAF(row,info);if(phone===apps[2]){if(mode=='breakdown
 let i=people.indexOf(phone)
 if(i<0)return
 if(i===0)return kCall(row,info)
+if(i===1)return bjarteCall(row)
 let dialogue=['Bilen min er ødelagt igjen, ØT. Vi kan ikke loke i kveld.','Blir du med hjem til meg og tar et tak? Du får litt skrot til huset!','kom på discord!',s.lk===day()?'Har allerede vært innom i dag!':'Jeg svinger innom med litt forsyninger.',s.pc===2&&s.online?'Klar for lynpong? Jeg venter på Discord!':'Låst til du har gaming-PC og har vært på Discord.',callText,'',s.order>=0?'Sett deg i Mercedesen. Jeg venter!':'Du jeg trenger deg på en jobb, gidder du?'][i]||'Du har kommet til telefonsvareren. Legg igjen en beskjed etter pipetonen.'
 let lines=[''];for(let w of dialogue.split(' ')){if((lines.at(-1)+w).length>25)lines.push('');lines[lines.length-1]+=w+' '}
 lines.forEach((a,j)=>T(a,780,155+j*24,17,white,'center',273))
@@ -3796,20 +3781,10 @@ if(a==='lk')walk=0
 function leave(){if(exam?.reason=='parking'){scene='';cancelExam();return}mode='world';scene='';keys={};buttons=[];save()}
 function computer(){if(!s.pc)return say('Kjøp PC hos POWER');openScene('pc')}
 function pcUI(){
+if(scene==='pc'||scene==='discord')return desktop46(scene==='discord')
 background(1);R(0,0,960,540,'#0c162cbf');box(70,26,820,484,navy,ink,10);R(85,42,790,47,ink)
-T(scene=='pc'?'ØT OS   /   '+(s.pc==2?'Gaming-PC':'PC'):scene=='discord'?'Discord   /   Knarvik':'Føre timer og dritt',103,65,23,mint,'left')
-btn(735,48,130,36,scene=='pc'?'Logg av':'Tilbake',()=>scene=='pc'?leave():openScene('pc'))
-if(scene=='pc'){T('Velkommen, ØT',480,152,34)
-btn(213,207,534,69,'Discord',()=>openScene('discord'),'#565dd2',24)
-btn(213,299,534,69,'Føre timer og dritt  ('+s.bills.length+')',()=>openScene('bill'),gold,22)
-T('Kontosaldo   '+s.money+' kr',480,435,23,mint);return}
-if(scene=='discord'){T('●  Kristian   /   kom på discord!',480,138,24,mint)
-if(s.pc<2)T('Oppgrader til gaming-PC for å spille.',480,271)
-else {
-  btn(206,181,548,76,'WARFORK   /   Duell mot Kristian',arena.start,mint,24)
-  ;['Pong mot Kristian','På lag med Kristian','Lynpong mot Fredrik'].forEach((a,j)=>btn(206,270+j*67,548,55,a,()=>openScene(['vs','coop','fast'][j]),'#565dd2',21))
-}
-return}
+T('Føre timer og dritt',103,65,23,mint,'left')
+btn(735,48,130,36,'Tilbake',()=>openScene('pc'))
 let b=s.bills[0]
 if(!b){T('Ingen ubetalte jobber hos Jakob.',480,270);return}
 box(113,118,316,334,white);T('ARBEIDSSEDDEL',271,152,24,ink);T(tasks[b.job],271,190,18,ink)
@@ -3873,7 +3848,13 @@ s.pantry=[0,0];save()}
 
 
 function doneJob(){if(scene=='drive'||scene=='crane'){s.bills.push({id:++s.serial,job:s.order,hours:2+s.serial%4,rate:190,cost:25*(1+s.serial%6)});s.order=-1;save();openScene('receipt')}
-else{s.bjarteTrip=null;let j=({wall:0,tire:1,sofa:2})[scene]+3*(Math.floor(s.b/3)%2);if(s.junk[j]+s.wall.filter(k=>k==j).length>s.junk[(j+3)%6]+s.wall.filter(k=>k==(j+3)%6).length)j=(j+3)%6;s.junk[j]++;s.b++;m={id:4,pay:0,j};mode='reward';scene='';save();beep(820,.25)}}
+else{
+  s.toastJob=scene;save();openScene('toast')
+}}
+function bjarteReward(){
+ if(!s.toastJob)return
+ const sceneId=s.toastJob
+ s.toastJob=null;s.bjarteTrip=null;let j=({wall:0,tire:1,sofa:2})[sceneId]+3*(Math.floor(s.b/3)%2);if(s.junk[j]+s.wall.filter(k=>k==j).length>s.junk[(j+3)%6]+s.wall.filter(k=>k==(j+3)%6).length)j=(j+3)%6;s.junk[j]++;s.b++;m={id:4,pay:0,j};mode='reward';scene='';save();beep(820,.25)}
 function extraPress(){
 if(scene=='wall'||scene=='sofa'||scene=='tire'){
 let w=scene=='sofa'?126:scene=='tire'&&g.n>=4?52:43
@@ -3941,6 +3922,7 @@ if(team?g.n>=8:Math.max(g.score,g.other)>=3){g.result=team?'Dere klarte det!':g.
 }
 function extra(dt){g.time+=dt
 if(scene==='arena')return arena.frame(dt)
+if(scene==='toast')return toast46(dt)
 if(['pc','bill','discord'].includes(scene))return pcUI()
 
 background();R(0,0,960,540,'#091a37aa')
@@ -4232,6 +4214,7 @@ if(paused)pauseMenu()
 
 el.style.cursor=mode==='yard'&&yard.step==='road'&&!paused&&yard.gripping?'none':mode==='yard'&&yard.step==='road'&&!paused&&onRim()?'grab':buttons.some(b=>hit(...b))||(mode=='game'||mode=='extra')?'pointer':'default';requestAnimationFrame(frame)}
 if(!s.lives&&s.ready)openRest()
+else if(s.toastJob&&s.ready)openScene('toast')
 // naturalWidth can be present before the sheet has any drawable pixels.
 async function startGame(){
   const status=document.getElementById('loading')
