@@ -1619,12 +1619,12 @@ function allowedTrip(dest){
 }
 function transportLogo(x,y,z){
   local(x,y,z,()=>{
-    pill(0,0,182,42,'#093237',5)
+    pill(0,0,150,42,'#093237',5)
     for(let i=0;i<3;i++){
       for(let j=0;j<5;j++)R(5+i*8+4-j,7+j*5,6,5,i===2?white:gold)
     }
-    label('TOLKE',36,14,21,white,'left',130)
-    label('T R A N S P O R T',36,31,12,gold,'left',139)
+    label('Tokle',36,12,22,white,'left',136)
+    label('Transport AS',36,31,16,gold,'left',139)
   })
 }
 function jobError(reason){
@@ -1743,7 +1743,7 @@ function yardFrame(dt){
   if(a.unload)title='Loss med bakløfter'
   if(a.step==='reverse'&&!a.count){a.tip='S rygg • W fram • A/D styr. Stans med bakenden ved gul strek.'}
   if(a.step==='reverse'&&!a.count)title='2/6  Rygg lastebilen til rampen'
-  if(!practice)title='Tolke Transport   /   '+(a.step==='fork'?'Pall '+(a.unload?4-shift.pallets.length:shift.pallets.length+1)+' av 3   /   ':'')+title.replace(/^\d\/6 +/,'')
+  if(!practice)title='Tokle Transport AS   /   '+(a.step==='fork'?'Pall '+(a.unload?4-shift.pallets.length:shift.pallets.length+1)+' av 3   /   ':'')+title.replace(/^\d\/6 +/,'')
   T(title,32,40,22,gold,'left',735);T(a.tip||tips[a.step],32,72,16,white,'left',748)
   btn(807,29,120,49,'Avbryt',practice?cancelExam:leave)
 }
@@ -1893,7 +1893,7 @@ function reverseRig(a,dt){
     c.rotate(v.angle);R(-35,-5,36,10,steel)
     for(let k of [-38,26])box(-133,k,33,12,ink)
     box(-160,-34,134,68,'#155453',ink)
-    R(-155,-27,124,5,gold);T('TOLKE  '+(i+1),-93,0,16,white)
+    R(-155,-27,124,5,gold);T('Tokle Transport AS',-93,-6,13,white,'center',119);T('Henger '+(i+1),-93,13,12,gold)
     for(let k of [-29,20])R(-161,k,6,10,red)
   })
   local(a.x,a.y,1,()=>{
@@ -2320,7 +2320,7 @@ function freightFrame(dt){
     T('ABC'[a.manifest[j]],414+j*130,240,29,steel)
   }
   box(16,12,928,85)
-  T('Tolke Transport   /   '+a.delivery,38,39,22,gold,'left')
+  T('Tokle Transport AS   /   '+a.delivery,38,39,22,gold,'left')
   T(a.unloading?'Dra pallene til rampene med samme bokstav. Start helt til høyre.':'Last pallene fra venstre mot høyre. Match bokstavene i lasterommet.',38,71,17,white,'left',730)
   btn(798,30,125,45,'Avbryt',leave)
   function pallet(id,l,b){
