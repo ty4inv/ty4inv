@@ -1085,7 +1085,11 @@ if(['Mine annonser','Prosjektdeler','Salgslogg'].includes(phone))projectApp(item
 if(phone==apps[1]){
 row(0,'Mine annonser  •  '+saleList(true).length,()=>openMarket(null,true),mint)
 row(1,'Salgslogg',()=>{marketPage=0;phone='Salgslogg'})
-if(atCentre())info(3,'Kjøretøy hentes hjemme')
+if(atCentre()){
+ row(2,'Møbler  •  leveres hjemme',()=>phone='Møbler')
+ info(4,'Kjøretøy og småjobber')
+ info(5,'er tilgjengelige hjemme')
+}
 else{
 row(2,s.ownTrailer?s.hitch?'Koble fra egen henger':'Koble til egen henger':'Kjøp tilhenger  •  1 200 kr',trailerTrade,gold)
 row(3,s.ownsScania?'Scania • Kjøpt':s.truckLicence?'Scania • 2 000 kr':'Scania • krever klasse C',purchaseScania)
@@ -1094,7 +1098,7 @@ row(5,'Småjobb • bygg en benk',()=>start(5))}}
 if(phone==apps[3])label(atCentre()?'Til tunet':s.money+' kr',913,94,16,mint,'right');if(phone==apps[3])extraGoods(item,true);if(phone==apps[3])item(437,28,'Prosjektdeler',()=>openMarket(null,false),gold);if(phone==apps[3])auto.forEach((v,i)=>{
 let cost=[0,80,150,150,150,120,180,500][i],owned=i==7&&(s.installed.includes(v)||s.drops.some(d=>d.a==v)||s.bag==v)
 item(122+i*32,30,v+'   '+(owned?s.installed.includes(v)?'✓ Montert':'Bestilt':cost+' kr'),()=>{if(!owned)sendItem(v,cost);else say(s.installed.includes(v)?'Automatgir er montert':'Ta pakken med til bilen og trykk E')},i==7?mint:navy);carArt(v,655,137+i*32,31)})
-if(phone===apps[4])stores.forEach((a,j)=>item(128+66*j,61,a,()=>{if(mode==='mall'){phone='';mallTarget=doors[j]}},navy,['Husmaterialer og tilhenger','Ronketoppen og gaming-PC','Mat og drikke','Vin og brennevin','Jobbutstyr og husverktøy'][j]))
+if(phone===apps[4])stores.forEach((a,j)=>item(128+66*j,61,a,()=>visitShop(j),navy,['Husmaterialer og tilhenger','Ronketoppen og gaming-PC','Mat og drikke','Vin og brennevin','Jobbutstyr og husverktøy'][j]))
 if(phone==apps[5]){
 gearNames.forEach((a,i)=>info(i,(s.up[i]?'✓ ':'Jula • ')+a))
 ;['Bil • halvert slitasje','Hus • 20 % rabatt'].forEach((a,j)=>{let i=j+4;row(i,a+(s.up[i]?' ✓':' • 300'),()=>{if(!s.up[i])purchase(300,()=>s.up[i]=true)},s.up[i]?mint:navy)})}
@@ -1391,6 +1395,8 @@ function salvBenchScene(dt){
  repair46(p,q,dt)
 }
 
+// FINN viser ferdige prosjekter. Biltema viser dem som fortsatt trenger reparasjon.
+const saleList=ads=>s.projects.filter(p=>finished(p)===ads)
 function openMarket(p,ads){salvBenchDrag='';marketPage=Math.max(0,saleList(ads).indexOf(p));phone=ads?'Mine annonser':'Prosjektdeler'}
 function bidCount(p){return clamp(Math.floor((s.clock-p.posted)/8),0,3)}
 function advertise(p){
@@ -2349,18 +2355,19 @@ function forecourt(){
   for(let i=0;i<18;i++)R(12+i*54,363,30,3,'#202d37')
 }
 
-const tankSize=30, tripLitres=5,dieselPrice=()=>[20,19,21,22,20,18,19,20,21,19][(day()-1)%10]
+const tankSize=55, tripLitres=5,dieselPrice=()=>[20,19,21,22,20,18,19,20,21,19][(day()-1)%10]
 s.fuel ??= tankSize
 let pump=null
 function fuelMeter(x,y,litres){
   let low=litres<=2*tripLitres, color=low?gold:mint
   pill(x,y,238,39,ink,7)
   T('DIESEL',x+40,y+20,15,color)
-  for(let i=0;i<6;i++){
-    R(x+78+i*16,y+11,13,17,'#415269')
-    R(x+78+i*16,y+11,13*clamp(litres/5-i,0,1),17,color)
+  const segments=tankSize/tripLitres,step=88/segments
+  for(let i=0;i<segments;i++){
+    R(x+72+i*step,y+11,step-2,17,'#415269')
+    R(x+72+i*step,y+11,(step-2)*clamp(litres/tripLitres-i,0,1),17,color)
   }
-  T(Math.ceil(litres)+' L',x+204,y+20,17,color)
+  T(Math.ceil(litres)+'/'+tankSize+' L',x+198,y+20,16,color,'center',72)
 }
 function fuelDrive(a){
   if(a.postal||a.freight)return
@@ -2453,8 +2460,8 @@ function pumpFrame(dt){
       box(u-60,284,27,22,'#ffde8b',wood,2);R(u-49,284,3,22,wood);T('ØYVIND',u+14,298,16,ink);D(u+43,347,7,red);D(u+51,347,7,white)
       buttons.push([138,271,138,86,()=>p.drag=true])
     }else{
-      T('På tanken   '+s.fuel+' / 30 L',480,252,23,mint)
-      T('Nok til '+Math.floor(s.fuel/5)+' turer',480,300,20)
+      T('På tanken   '+s.fuel+' / '+tankSize+' L',480,252,23,mint)
+      T('Nok til '+Math.floor(s.fuel/tripLitres)+' turer',480,300,20)
       if(s.fuelDebt)T('Til trekk ved inntekt   '+s.fuelDebt+' kr',480,343,17,gold)
     }
   }
@@ -2689,6 +2696,17 @@ pace+=(dir*(keys.shift?432:246)-pace)*Math.min(1,dt*14)
 let next=clamp(pos+pace*dt,min,max);trackPose(next-pos,dt,mode=='mall'?2.64:2.61,false);return next}
 let mallTarget=null
 function mallEnter(){mallTarget=null;mode='mall';phone='';shopper=s.plaza??180;if(!shopper)shopper=180;pace=0;face=1;trip={};s.plaza=shopper;save()}
+function visitShop(j){
+ if(!centreOpen())return say('Knarvik Senter er stengt • Åpent 08–21')
+ if(!atCentre())return say('Kjør til Knarvik Senter for å besøke '+stores[j])
+ if(mode==='shop'&&trip.shop===j){phone='';return}
+ if(s.paid.length)return say('Last de betalte varene i bilen først')
+ if(mode==='shop'){
+   if(cart.length)return say('Betal eller tøm kurven før du bytter butikk')
+   mallEnter()
+ }
+ phone='';mallTarget=doors[j]
+}
 function mallDoor(){return doors.findIndex(l=>Math.abs(l-shopper)<108)}
 function browse(){mallTarget=null;
 if(shopper< -100){if(s.paid.length){unloadTools()}else panel='car';return}
