@@ -1130,8 +1130,9 @@ function condition(){return s.first?'Mangler startbatteri':!s.hp?'Defekt • '+p
 function near(){let n=-1,best=86;s.drops.forEach((d,i)=>{let dist=Math.abs(x-d.x);if(d.l==loc()&&dist<best&&d.y>=floorY()-1){best=dist;n=i}});return n}
 function action(){if(!loc()&&Math.abs(x-mailX)<65&&near()<0)return 'Sjekk postkassen';if(!s.bag&&near()>=0)return 'Ta '+s.drops[near()].a
 if(room){
-  if(s.bag&&!heldLK())return (repairs.includes(s.bag)?'Fiks • ':'Installer ')+s.bag
   if(x<183)return 'Gå ut'
+  if(s.bag===kitName)return 'Ta materialene ut'
+  if(s.bag&&!heldLK())return (repairs.includes(s.bag)?'Fiks • ':'Installer ')+s.bag
   if(s.pc&&Math.abs(x-584)<100)return 'Bruk '+pcItems[s.pc-1]
   return ''
 }
@@ -1144,8 +1145,8 @@ function use(){if(panel)return;if(s.intro<2)return introUse();if(near()>=0&&take
 if(!s.bag&&near()>=0){s.bag=s.drops.splice(near(),1)[0].a;save();return}
 if(inside&&x<=733){if(x<313)panel='bed';else if(x>496)panel='micro';return}
 if(room){
+  if(x<183||s.bag===kitName){room=false;x=1310;y=420;v=pace=0;return}
   if(s.bag&&!heldLK())return install()
-  if(x<183){room=false;x=1310;y=420}
   else if(s.pc&&Math.abs(x-584)<100)computer()
   return
 }

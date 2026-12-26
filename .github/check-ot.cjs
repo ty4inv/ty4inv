@@ -157,5 +157,14 @@ function checkMarket(){
   s.up[4]=true;useCar(testWear)
   assert.equal(s.wear[0],93.25)
   console.log('Manual maintenance and wear OK')
+  mode='world';room=true;inside=false;s.bag=kitName;s.cargo=[]
+  for(const pos of [102,500]){
+    room=true;x=pos;use()
+    assert.equal(room,false)
+    assert.equal(s.bag,kitName)
+  }
+  x=720;use()
+  assert.deepEqual(s.cargo,[kitName])
+  assert.equal(s.bag,'')
 }
 new Function('raw','assert',mock+code+'\n('+checkMarket.toString()+')()')('{}',assert)
