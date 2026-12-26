@@ -61,8 +61,6 @@ Har du bare en idé, kan du legge den i `prosjekter.js` uten `lenke` og med `sta
 | `memes/` | Meme-galleri. Bilder i `bilder/`, og lista i `memes.js`. |
 | `404.html` | Siden som vises når en adresse ikke finnes. |
 
-«Sist skjedd» på forsiden viser de fem siste commit-meldingene fra dette repoet, så skriv noe du tåler at alle ser.
-
 Vil du se siden lokalt før du pusher, kan du åpne `index.html` rett i nettleseren.
 
 ### Bursdagssiden

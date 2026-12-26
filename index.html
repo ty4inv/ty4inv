@@ -150,61 +150,6 @@
       color: var(--aksent);
     }
 
-    .siste {
-      margin: 0;
-      padding: 0;
-      overflow: hidden;
-      background: var(--flate);
-      border: 1px solid var(--kant);
-      border-radius: var(--radius);
-      list-style: none;
-    }
-
-    .siste li + li {
-      border-top: 1px solid var(--kant);
-    }
-
-    .siste a {
-      display: flex;
-      align-items: baseline;
-      justify-content: space-between;
-      gap: 0.2rem 1.5rem;
-      padding: 0.85rem 1.25rem;
-      color: inherit;
-      text-decoration: none;
-    }
-
-    .siste a:hover {
-      background: var(--flate-2);
-    }
-
-    .siste a:focus-visible {
-      outline-offset: -3px;
-    }
-
-    .siste__tekst {
-      min-width: 0;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
-    }
-
-    .siste__meta {
-      flex: none;
-      font: 0.8rem var(--mono);
-      color: var(--dempet);
-    }
-
-    @media (max-width: 40rem) {
-      .siste a {
-        flex-direction: column;
-      }
-
-      .siste__tekst {
-        white-space: normal;
-      }
-    }
-
     .bunn {
       display: flex;
       flex-wrap: wrap;
@@ -232,15 +177,6 @@
           <span class="merkelapp" id="prosjekter-antall"></span>
         </div>
         <ul class="rutenett" id="prosjekter"></ul>
-      </section>
-
-      <!-- Fylles med de siste endringene i repoet. Skjules hvis GitHub ikke svarer. -->
-      <section class="seksjon" id="siste-seksjon" aria-labelledby="siste-tittel" hidden>
-        <div class="seksjon__hode">
-          <h2 id="siste-tittel">Sist skjedd</h2>
-          <span class="merkelapp">fra GitHub</span>
-        </div>
-        <ul class="siste" id="siste"></ul>
       </section>
     </main>
 
@@ -309,72 +245,6 @@
 
       document.getElementById("prosjekter-antall").textContent =
         prosjekter.length === 1 ? "1 prosjekt" : prosjekter.length + " prosjekter";
-
-      // --- Sist skjedd -------------------------------------------------------
-
-      const NOKKEL = "ty4inv-siste";
-      const TI_MINUTTER = 10 * 60 * 1000;
-
-      async function hentSiste() {
-        // GitHub tillater 60 oppslag i timen uten innlogging, så svaret huskes en stund.
-        try {
-          const lagret = JSON.parse(sessionStorage.getItem(NOKKEL));
-          if (lagret && Date.now() - lagret.hentet < TI_MINUTTER) return lagret.endringer;
-        } catch {}
-
-        const svar = await fetch("https://api.github.com/repos/" + REPO + "/commits?per_page=5", {
-          headers: { Accept: "application/vnd.github+json" },
-        });
-        if (!svar.ok) throw new Error("GitHub svarte " + svar.status);
-
-        const endringer = (await svar.json()).map((c) => ({
-          tekst: c.commit.message.split("\n")[0],
-          navn: c.commit.author.name,
-          tid: c.commit.author.date,
-          url: c.html_url,
-        }));
-
-        try {
-          sessionStorage.setItem(NOKKEL, JSON.stringify({ hentet: Date.now(), endringer }));
-        } catch {}
-        return endringer;
-      }
-
-      const relativ = new Intl.RelativeTimeFormat("nb", { numeric: "auto" });
-      const TRINN = [
-        ["year", 365 * 86400],
-        ["month", 30 * 86400],
-        ["week", 7 * 86400],
-        ["day", 86400],
-        ["hour", 3600],
-        ["minute", 60],
-      ];
-
-      function siden(iso) {
-        const sekunder = (new Date(iso) - Date.now()) / 1000;
-        for (const [enhet, lengde] of TRINN) {
-          if (Math.abs(sekunder) >= lengde) return relativ.format(Math.round(sekunder / lengde), enhet);
-        }
-        return "akkurat nå";
-      }
-
-      hentSiste()
-        .then((endringer) => {
-          if (!endringer.length) return;
-          const liste = document.getElementById("siste");
-          for (const e of endringer) {
-            const a = el("a");
-            a.href = e.url;
-            a.append(el("span", "siste__tekst", e.tekst), el("span", "siste__meta", e.navn + " · " + siden(e.tid)));
-            const li = el("li");
-            li.append(a);
-            liste.append(li);
-          }
-          document.getElementById("siste-seksjon").hidden = false;
-        })
-        .catch(() => {
-          // Uten svar fra GitHub blir seksjonen bare stående skjult.
-        });
     })();
   </script>
 </body>
