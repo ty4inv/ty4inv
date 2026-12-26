@@ -253,5 +253,42 @@ function checkMarket(){
   s.truckLicence=true;mode='world';doubleTest();assert.equal(mode,'yard')
   assert.equal(s.money,balanceBefore-1200-5000-1500)
   console.log('Bench finishing, trailer return, rental fee, ban and licence checks OK')
+  function movePallet(unloading){
+    assert.equal(yard.step,'fork')
+    assert.equal(!!yard.unload,unloading)
+    tick()
+    const a=yard
+    function grip(x,y){el.onpointerdown({clientX:x,clientY:y})}
+    function drop(){el.onpointerup({clientX:mx,clientY:my});tick()}
+    function move(x,y,n=1){mx=x;my=y;tick(n)}
+    const floor=unloading?297:405
+    grip(a.fork,floor-65);move(unloading?738:218,floor-65,55);drop()
+    grip(a.fork,floor-90)
+    for(let n=0;n<3;n++){move(a.fork,floor-42);move(a.fork,floor-114)}
+    drop()
+    grip(a.fork,floor-65);move(475,floor-65,52);drop()
+    grip(138,218);move(138,unloading?270:166,85);drop()
+    const end=unloading?405:297
+    grip(a.fork,end-65);move(unloading?218:738,end-65,52);drop()
+    grip(a.fork-7,end-33);move(a.fork,end+18);drop()
+    grip(a.fork,end-65);move(unloading?57:477,end-65,51);drop()
+    assert.equal(a.phase,7)
+  }
+  for(const count of [1,2]){
+    s.ownsScania=true;s.doubleLicence=count===2;s.job=4
+    s.clock=30;s.lives=8;s.duty=null;s.inbox=[];shift={penalty:0}
+    startFreight()
+    if(count===2)chooseLoad(2)
+    for(let i=0;i<3;i++)movePallet(false)
+    assert.equal(yard.step,'secure');assert.equal(yard.count,count)
+    yardComplete();assert.equal(mode,'travel')
+    freightDock();assert.equal(yard.step,'reverse')
+    yardComplete();assert.equal(yard.step,'release')
+    yardComplete()
+    for(let i=0;i<3;i++)movePallet(true)
+    assert.equal(mode,'reward')
+    assert.equal(m.pay,dailyWages[4])
+  }
+  console.log('Pallet jack loading and unloading OK')
 }
 new Function('raw','assert',mock+code+'\n('+checkMarket.toString()+')()')('{}',assert)

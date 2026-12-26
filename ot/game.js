@@ -1674,9 +1674,17 @@ function yardComplete(){
     say(a.reason==='double'?'Bestått • Dobbel henger er tilgjengelig':'Klasse C bestått • Kjøp Scania på FINN.no')
     return
   }
-  if(a.step==='lift'){mode='freight';buttons=[];down=false;return}
+  if(a.step==='lift'){
+    shift.loaded+=a.unload?-1:1
+    if(shift.loaded===3)return beginYard('shift','secure',a.count)
+    if(shift.loaded===0){
+      buttons=[];down=false;m={id:8};finish();return
+    }
+    beginYard('shift','fork',a.count)
+    yard.unload=a.unload
+    return
+  }
   if(a.step==='reverse'){
-    shift.unloading=true
     beginYard('shift','release',a.count)
     return
   }
@@ -1723,7 +1731,7 @@ function yardFrame(dt){
       box(l-93,178,186,209,'#bf824e')
       for(let j=0;j<6;j++)R(l-87,188+j*31,174,4,'#825436')
       box(l-88,380,176,23,wood)
-      T('ABC'[shift.manifest[i]],l+54,223,26,white)
+      T('↑↑',l+54,223,26,white)
       const done=releasing?i>=3-a.secured:i<a.secured
       const y=a.pull===i?clamp(my,147,404):done!==releasing?404:160
       R(l-9,134,18,y-124,'#f2821a');R(l-5,134,3,y-124,gold)
@@ -1737,13 +1745,13 @@ function yardFrame(dt){
       }
     }
     if(a.secured===3)btn(287,458,386,56,releasing?'Start lossing':'Kjør til '+shift.delivery,yardComplete,mint)
-  }else tailLift(a,dt)
+  }else{tailLift(a,dt);if(yard!==a||mode!=='yard')return}
   box(12,12,936,86)
   let title=a.reason==='double'?'Sertifikat   /   Rygg med dobbel henger':titles[a.step]
   if(a.unload)title='Loss med bakløfter'
   if(a.step==='reverse'&&!a.count){a.tip='S rygg • W fram • A/D styr. Stans med bakenden ved gul strek.'}
   if(a.step==='reverse'&&!a.count)title='2/6  Rygg lastebilen til rampen'
-  if(!practice)title='Tokle Transport AS   /   '+(a.step==='fork'?'Pall '+(a.unload?4-shift.pallets.length:shift.pallets.length+1)+' av 3   /   ':'')+title.replace(/^\d\/6 +/,'')
+  if(!practice)title='Tokle Transport AS   /   '+(a.step==='fork'?'Pall '+(a.unload?4-shift.loaded:shift.loaded+1)+' av 3   /   ':'')+title.replace(/^\d\/6 +/,'')
   T(title,32,40,22,gold,'left',735);T(a.tip||tips[a.step],32,72,16,white,'left',748)
   btn(807,29,120,49,'Avbryt',practice?cancelExam:leave)
 }
@@ -1809,7 +1817,7 @@ function tailLift(a,dt){
   for(let j=0;j<5;j++)R(cargo-59,base-100+j*17,118,3,'#965733')
   for(let j of [-46,39])R(cargo+j,base-103,8,89,navy)
   box(cargo-69,base-15,138,16,wood);box(cargo-27,base-87,54,45,white)
-  T(a.reason==='shift'?'ABC'[shift.manifest[unloading?shift.pallets.length-1:shift.pallets.length]]:'↑↑',cargo,base-65,22,ink)
+  T('↑↑',cargo,base-65,22,ink)
   box(x-15,y-36,40,31,'#e8a424')
   R(x,y-14-a.pressure*4,131,8,gold)
   for(let offset of [0,116]){D(x+offset,y-7,8,ink);D(x+offset,y-7,4,steel)}
@@ -1949,8 +1957,7 @@ function lorry(l,b,z,d){
 function startFreight(){
   if(!s.ownsScania){mode='world';return say('Kjøp Scania på FINN.no')}
   shift.delivery=['Åsane terminal','Bergen havn','Mongstad base'][pick(3)]
-  shift.manifest=shuffle([0,1,2])
-  shift.pallets=[]
+  shift.loaded=0
   shift.trailers=1
   beginYard('shift',s.doubleLicence?'choose':'fork')
   buttons=[]
@@ -2308,75 +2315,6 @@ function haulRoad(dt){
   cameraPanel(a)
 }
 function freightDock(){beginYard('shift','reverse',shift.trailers)}
-function freightFrame(dt){
-  const a=shift
-  background()
-  R(0,354,960,186,'#485464')
-  for(let i=0;i<15;i++)R(i*70,474,47,5,steel)
-  lorry(335,390,1.55,0)
-  box(344,171,400,139,'#1a2533','#879aa5',5)
-  for(let j=0;j<3;j++){
-    box(352+j*130,183,123,116,'#344358',a.pallets.length===j?mint:ink,3)
-    T('ABC'[a.manifest[j]],414+j*130,240,29,steel)
-  }
-  box(16,12,928,85)
-  T('Tokle Transport AS   /   '+a.delivery,38,39,22,gold,'left')
-  T(a.unloading?'Dra pallene til rampene med samme bokstav. Start helt til høyre.':'Last pallene fra venstre mot høyre. Match bokstavene i lasterommet.',38,71,17,white,'left',730)
-  btn(798,30,125,45,'Avbryt',leave)
-  function pallet(id,l,b){
-    local(l,b,1,()=>{
-      box(-53,34,106,14,wood)
-      box(-48,-44,96,80,['#cb8137','#358b84','#ab4d41'][id])
-      R(-41,-37,82,6,'#ffffff52')
-      for(let u of [-35,29])R(u,-41,6,74,navy)
-      box(-20,-23,40,40,white,ink,2)
-      T('ABC'[id],0,-2,24,ink)
-    })
-  }
-  for(let id=0;id<3;id++){
-    const slot=a.pallets.indexOf(id)
-    const l=100+id*75,b=167+id*123
-    if(a.unloading){
-      box(l-56,b-47,112,97,navy,slot===a.pallets.length-1?mint:steel,3)
-      T('ABC'[id],l,b,27,white)
-      if(slot<0)pallet(id,l,b)
-      else{
-        const src=414+slot*130
-        if(a.drag?.id!==id)pallet(id,src,246)
-        if(slot===a.pallets.length-1)buttons.push([src-55,191,110,110,()=>a.drag={id,x:src,y:246}])
-      }
-      continue
-    }
-    if(slot>=0){pallet(id,414+slot*130,246);continue}
-    box(l-66,b+42,132,12,steel)
-    if(a.drag?.id!==id)pallet(id,l,b)
-    buttons.push([l-55,b-46,110,96,()=>a.drag={id,x:l,y:b}])
-  }
-  if(a.drag&&!paused){
-    const p=a.drag
-    p.x+=(mx-p.x)*Math.min(1,dt*17)
-    p.y+=(my-p.y)*Math.min(1,dt*17)
-    pallet(p.id,p.x,p.y)
-    if(!down){
-      let n=a.pallets.length
-      if(a.unloading){
-        if(Math.abs(p.x-100-p.id*75)<60&&Math.abs(p.y-167-p.id*123)<54){
-          a.pallets.pop();beep(380)
-          if(!a.pallets.length){buttons=[];m={id:8};finish();return}
-          beginYard('shift','fork',a.trailers);yard.unload=true
-        }else jobError('Slipp på riktig rampe')
-      }else if(Math.abs(p.x-414-n*130)<64&&Math.abs(p.y-246)<64&&p.id===a.manifest[n]){
-        a.pallets.push(p.id)
-        if(a.pallets.length<3)beginYard('shift','fork',a.trailers)
-        beep(430)
-      }else jobError('Last pall '+ 'ABC'[a.manifest[n]]+' i den grønne åpningen')
-      a.drag=null
-    }
-  }
-  if(a.unloading)T('Loss pall   /   '+'ABC'[a.pallets.at(-1)],590,433,21,gold)
-  else if(a.pallets.length===3)btn(374,409,520,57,'Sikre lasten før avreise',()=>beginYard('shift','secure',a.trailers),mint)
-  else T('Neste pall   /   '+ 'ABC'[a.manifest[a.pallets.length]],590,433,21,gold)
-}
 let waking=0
 function wakeScene(dt){
   waking=Math.max(0,waking-dt)
@@ -3112,7 +3050,7 @@ R(-13,-16,5,49,'#ffffff70');R(-14,0,28,26,white);R(-14,0,28,5,cap);T(name=='Øl'
 let sip='',sipEnd=0
 function drink(){if(!isBottle(s.bag))return
 let name=s.bag;sip=name;sipEnd=t+1.35;let gain=restoreLives(name);s.bag='';save();say(name+' • '+gain)}
-function working(){return mode==='freight'||mode==='yard'&&yard.reason==='shift'||mode==='travel'&&trip.freight||mode=='site'&&!['gift','beer'].includes(job12.kind)||mode=='craft'||mode=='service'||mode=='desk'||mode=='game'||mode=='task'&&task.kind!='fit'||mode=='extra'&&['crane','drive','wall','tire','sofa'].includes(scene)}
+function working(){return mode==='yard'&&yard.reason==='shift'||mode==='travel'&&trip.freight||mode=='site'&&!['gift','beer'].includes(job12.kind)||mode=='craft'||mode=='service'||mode=='desk'||mode=='game'||mode=='task'&&task.kind!='fit'||mode=='extra'&&['crane','drive','wall','tire','sofa'].includes(scene)}
 const gate=[[753,405],[651,349],[651,461],[753,349],[753,461],[855,349],[855,461]]
 function keyStar(turn){
 local(181,405,1,()=>{
@@ -3779,7 +3717,6 @@ function cancelGesture(){
     yard.gripping=yard.braking=yard.shifting=false
     yard.targetAngle=0
   }
-  if(mode==='freight')shift.drag=null
   if(exam)exam.drag=false
   m.drag=g.drag=task.scanning=task.drag=trip.drag=trip.turning=desk.drag=garage.drag=false
   garage.grab=''
@@ -3864,7 +3801,7 @@ function suspendGame(){
   keys={}
   if(sounding>=0)fx[sounding].pause()
   sounding=-1;motor.pause()
-  if(['site','craft','hook','slalom','service','shop','mall','desk','game','extra','task','travel','yard','freight','fuel'].includes(mode))paused=true
+  if(['site','craft','hook','slalom','service','shop','mall','desk','game','extra','task','travel','yard','fuel'].includes(mode))paused=true
 }
 window.addEventListener('blur',suspendGame)
 document.addEventListener('visibilitychange',()=>{
