@@ -3803,9 +3803,13 @@ if(scene=='pc'){T('Velkommen, ØT',480,152,34)
 btn(213,207,534,69,'Discord',()=>openScene('discord'),'#565dd2',24)
 btn(213,299,534,69,'Føre timer og dritt  ('+s.bills.length+')',()=>openScene('bill'),gold,22)
 T('Kontosaldo   '+s.money+' kr',480,435,23,mint);return}
-if(scene=='discord'){T('●  Kristian   /   kom på discord!',480,158,24,mint)
+if(scene=='discord'){T('●  Kristian   /   kom på discord!',480,138,24,mint)
 if(s.pc<2)T('Oppgrader til gaming-PC for å spille.',480,271)
-else ['Mot Kristian','På lag med Kristian','Lynpong mot Fredrik'].forEach((a,j)=>btn(232,215+j*79,496,60,a,()=>openScene(['vs','coop','fast'][j]),'#565dd2',22));return}
+else {
+  btn(206,181,548,76,'WARFORK   /   Duell mot Kristian',arena.start,mint,24)
+  ;['Pong mot Kristian','På lag med Kristian','Lynpong mot Fredrik'].forEach((a,j)=>btn(206,270+j*67,548,55,a,()=>openScene(['vs','coop','fast'][j]),'#565dd2',21))
+}
+return}
 let b=s.bills[0]
 if(!b){T('Ingen ubetalte jobber hos Jakob.',480,270);return}
 box(113,118,316,334,white);T('ARBEIDSSEDDEL',271,152,24,ink);T(tasks[b.job],271,190,18,ink)
@@ -3936,6 +3940,7 @@ T(team?'Pasninger '+g.n+'/8':g.score+' – '+g.other,480,144,26)
 if(team?g.n>=8:Math.max(g.score,g.other)>=3){g.result=team?'Dere klarte det!':g.score>g.other?'Du vant!':'Du tapte!';scene='result'}
 }
 function extra(dt){g.time+=dt
+if(scene==='arena')return arena.frame(dt)
 if(['pc','bill','discord'].includes(scene))return pcUI()
 
 background();R(0,0,960,540,'#091a37aa')

@@ -114,6 +114,7 @@
     if(paused||newGamePrompt||phone||panel)return [[],[back]]
     if(mode==='setup'||s.inCustody||ringing()||waking||finale)return [[],[]]
     const menu=['Escape','Meny']
+    if(mode==='extra'&&scene==='arena')return [[],[]]
     if(mode==='world'){
       if(s.intro<2)return [arrows,[['e',inside?'Gå ut':'Les post'],menu]]
       const left=[...arrows,['Shift','Løp'],[' ','Hopp']]
