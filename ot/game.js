@@ -54,22 +54,37 @@ function purchase(cost,f){if(s.money<cost)return say('Mangler '+(cost-s.money)+'
 
 Object.assign(s,{cargo:[],drops:[],bag:'',installed:[],leak:false,trips:0,hitch:false,first:true,...JSON.parse((()=>{try{return localStorage.getItem(key)||'{}'}catch{return '{}'}})())})
 if(!s.migrated){s.fixed=s.pc?3:Math.min(3,s.level);s.migrated=true;if(s.stock)s.cargo.push(['Takplater','Isolasjon','Ytterdør'][s.fixed]||'Matpose');save()}
-let room=false,pace=0,panel='',trip={},task={},tile={},sky=new Image,art=new Image
+let room=false,pace=0,panel='',trip={},task={},tile={},sky=new Image
 sky.src='assets/002.png'
-art.fetchPriority='high'
-art.src='assets/003.png'
+// Sprites are already cut out, including transparency and vehicle colours.
+// No canvas readback is required on the player's device.
+const spriteLoads=new Map()
+function loadSprite(name,priority='low'){
+  const img=new Image()
+  img.fetchPriority=priority
+  const path='sprites/'+name+'.png'
+  const ready=new Promise(resolve=>{
+    let attempts=0
+    img.onload=()=>resolve(true)
+    img.onerror=()=>{
+      if(++attempts<3)setTimeout(()=>img.src=path+'?retry='+attempts,attempts*450)
+      else resolve(false)
+    }
+    img.src=path
+  })
+  spriteLoads.set(img,ready)
+  return img
+}
+const playerSprite=loadSprite('post2','high')
+const carColors=colors.concat('#ffd219','#358daa','#e2a338','#347ca0')
+for(const [i,palette,name,selected] of [[0,carColors,'car',s.car],[1,colors,'camper',s.home]]){
+  palette.forEach((col,j)=>tile[i+'-'+col]=loadSprite(name+j,j===selected?'high':'auto'))
+}
+tile['2-undefined']=loadSprite('kia0')
 function sprite(i,l,b,w,h,col){
-if(!art.complete||!art.naturalWidth)return
-let id=i+'-'+col
-if(!tile[id]){
-let [a,y,u,v]=[[339,9,858,328],[268,348,1004,354],[387,702,739,322]][i],q=document.createElement('canvas');q.width=u;q.height=v;let ctx=q.getContext('2d');ctx.drawImage(art,a,y,u,v,0,0,u,v)
-let im=ctx.getImageData(0,0,u,v),p=im.data,clr=parseInt((col||'#000000').slice(1),16)
-for(let j=0;j<p.length;j+=4){let r=p[j],g=p[j+1],b=p[j+2]
-if(r>95&&b>95&&g<r*.52&&g<b*.52){p[j+3]=0;continue}
-if(col&&((i==0&&col!=colors[1]&&r>g*1.13&&r>43&&g>=b*.92)||(i==1&&col!=colors[0]&&r>162&&r>=g&&g>b&&r-b<85))){let shade=r/(i?242:104)
-for(let k=0;k<3;k++)p[j+k]=((clr>>(16-8*k))&255)*shade}}
-ctx.putImageData(im,0,0);tile[id]=q}
-c.drawImage(tile[id],l,b-h,w,h)}
+  const image=tile[i+'-'+col]||tile[i+'-'+colors[0]]
+  if(image?.naturalWidth)c.drawImage(image,l,b-h,w,h)
+}
 function rims(i,l,b,z,col,d){
 let q=tile[i+'-'+col];if(!q)return
 let k=i?349/739:306*z/858,h=i?152/322:126*z/328,r=i?54:51
@@ -84,13 +99,7 @@ box(-4,-2,9,leg?19:16,leg?'#334266':'#dfff16',ink,1);R(-3,5,7,2,steel);R(-3,8,7,
 if(leg){box(-4,13,12,6,'#303044',ink,1);R(-2,14,5,1,steel);R(-3,1,5,3,navy)}
 else box(-3,11,7,6,'#f4a16c',ink,1)})}
 
-const mailSheet=new Image,mailTiles=[]
-mailSheet.onload=()=>{
-let coords=[[70,10,643,309],[840,25,599,300],[65,345,148,365],[315,345,158,365],[554,345,166,365],[816,345,141,365],[1058,345,143,365],[1326,340,139,370],[73,766,268,218],[505,747,136,257],[817,776,256,211],[1257,740,129,253]]
-coords.forEach(([x,y,w,h],i)=>{let q=document.createElement('canvas');q.width=w;q.height=h;let g=q.getContext('2d');g.drawImage(mailSheet,x,y,w,h,0,0,w,h);let a=g.getImageData(0,0,w,h),p=a.data
-for(let j=0;j<p.length;j+=4)if(p[j]>95&&p[j+2]>95&&p[j+1]<Math.min(p[j],p[j+2])*.65)p[j+3]=0
-g.putImageData(a,0,0);mailTiles[i]=q})}
-mailSheet.src='assets/004.png'
+const mailTiles=Array.from({length:12},(_,i)=>i===2?playerSprite:loadSprite('post'+i))
 function postalArt(i,x,y,w){let q=mailTiles[i];if(q)c.drawImage(q,x-w/2,y-w*q.height/(2*q.width),w,w*q.height/q.width)}
 function person(i,x,y,h){let q=mailTiles[2+i];if(q){let w=h*q.width/q.height;c.drawImage(q,x-w/2,y-h+Math.sin(t*2+i)*1.2,w,h)}}
 const postMark=new Image()
@@ -178,8 +187,7 @@ local(handX,handY,1,()=>{c.rotate(Math.atan2(elbowX-handX,handY-elbowY))
 R(-14,-31,28,10,'#aaaeb8');R(-8,-31,17,8,'#eeece0')
 pill(-15,-12,30,19,'#15172a',5);pill(-12,1,25,25,'#15111c',9);pill(-9,4,19,18,'#d88b52',7);R(-6,5,14,10,'#ffbf80')})}
 function ot(l,b,z){
-let carry=mode=='world'?s.bag:mode=='mall'||mode=='shop'?s.paid[0]||(mode=='shop'&&cart.length?goods[trip.shop][cart[0]]:''):'',q=mailTiles[2]
-if(!q)return
+let carry=mode=='world'?s.bag:mode=='mall'||mode=='shop'?s.paid[0]||(mode=='shop'&&cart.length?goods[trip.shop][cart[0]]:''):'',q=playerSprite
 let p=pose,scale=z*54/365,air=p.jump,move=p.amount,run=p.run
 let feet=[foot11(1,p),foot11(-1,p)]
 let compress=Math.sin(Math.PI*p.land/.19)*19
@@ -424,13 +432,7 @@ if(o.testing){o.p+=dt;if(flow!=7){o.testing=false;o.p=0}else if(o.p>1.1)houseDon
 
 
 const kLoot=['Blå grilllys','Bilstereo','Lyslenke ute','Taklys inne']
-const uniform13=new Image;let kris13
-uniform13.onload=()=>{let q=document.createElement('canvas');q.width=799;q.height=1969
-let g=q.getContext('2d');g.drawImage(uniform13,0,0,799,1969)
-let im=g.getImageData(0,0,799,1969),p=im.data
-for(let i=0;i<p.length;i+=4){if(p[i]>43&&p[i+2]>43&&p[i+1]<Math.min(p[i],p[i+2])*.65)p[i+3]=0}
-g.putImageData(im,0,0);kris13=q}
-uniform13.src='assets/012.png'
+const kris13=loadSprite('kris0')
 function kristoffer(x,y,h){if(!kris13)return
 local(x,y,h/1912,()=>{c.scale(-1,1);c.imageSmoothingEnabled=true;c.imageSmoothingQuality='high';c.drawImage(kris13,-400,-1945)})}
 function kCall(row,info){
@@ -777,16 +779,9 @@ else btn(28,465,232,45,t<boostEnd?'Bann  ×2':'B   Bann',swear,navy)
 
 
 
-const kit=new Image,loft=new Image
-let cutouts=[]
-kit.onload=()=>{
-for(let i=0;i<12;i++){
-let q=document.createElement('canvas'),g=q.getContext('2d'),sy=[0,340,690][i>>2],h=[340,350,334][i>>2];q.width=384;q.height=h
-g.drawImage(kit,i%4*384,sy,384,h,0,0,384,h)
-let d=g.getImageData(0,0,384,h),p=d.data
-for(let j=0;j<p.length;j+=4)if(p[j]>110&&p[j+2]>110&&p[j+1]<Math.min(p[j],p[j+2])*.51)p[j+3]=0
-g.putImageData(d,0,0);cutouts[i]=q}}
-kit.src='assets/013.png';loft.src='assets/014.png'
+const loft=new Image
+const cutouts=Array.from({length:12},(_,i)=>loadSprite('tools'+i))
+loft.src='assets/014.png'
 function icon(i,x,y,w){let q=cutouts[i];if(q)c.drawImage(q,x-w/2,y-w*q.height/768,w,w*q.height/384)}
 function roomArt(){if(loft.naturalWidth)c.drawImage(loft,0,0,960,540);else background();R(0,0,960,540,'#05122a48')}
 function hex(x,y,r,k,rot=0){
@@ -1281,20 +1276,14 @@ const finds=[
  ['ATV',520,'Bremsekloss','Kuleledd','Støtdemper'],
  ['Aggregat',190,'Luftfilter','Spenningsregulator','Startsnor'],
  ['Snøscooter',490,'Variatorreim','Tennplugg','Boggiehjul']]
-const scrapyardArt=new Image,findArt=['assets/025.png','assets/026.png'].map(src=>{
- const im=new Image,cv=document.createElement('canvas')
- im.onload=()=>{let w=cv.width=im.width,h=cv.height=im.height,ctx=cv.getContext('2d')
- ctx.drawImage(im,0,0);let data=ctx.getImageData(0,0,w,h),p=data.data
- for(let j=0;j<p.length;j+=4)if(Math.min(p[j],p[j+2])>105&&p[j+1]<Math.min(p[j],p[j+2])*.68)p[j+3]=0
- ctx.putImageData(data,0,0);cv.loaded=true}
- im.src=src;return cv})
+const scrapyardArt=new Image,findArt=[loadSprite('scrap0'),loadSprite('scrap1')]
 scrapyardArt.src='assets/027.png'
 s.projects??=[];s.sales??=[]
 let salvBench=null,garagePage=0,marketPage=0,salvBenchDrag='',torque=0
 const findName=p=>finds[p.id][0],outlay=p=>p.cost+p.parts.reduce((v,q)=>v+(q.bought?q.cost:0),0),
 netText=v=>(v>0?'+':'')+v+' kr',finished=p=>p.parts.every(q=>q.bolts===3)
 function findPic(p,l,h,w){
- let img=findArt[p.id>>2];if(!img.loaded)return
+ let img=findArt[p.id>>2];if(!img.naturalWidth)return
  let a=p.id%4,b=img.width/2,split=p.id<4?b:b*.955
  c.save();c.imageSmoothingEnabled=false
  if(!finished(p))c.filter='saturate(.54) brightness(.84)'
@@ -2005,28 +1994,8 @@ function gpsPanel(route,index,progress,camera,length){
   T(route.at(-1)[2]+'   •   '+(index+1)+' / '+(route.length-1),800,336,16,mint)
   T('N ↑',910,365,14,white)
 }
-function loadCabin(src){
-const cockpitArt=document.createElement('canvas')
-const cockpitSource=new Image()
-cockpitSource.onload=()=>{
-  cockpitArt.width=960
-  cockpitArt.height=540
-  const paint=cockpitArt.getContext('2d')
-  paint.drawImage(cockpitSource,0,0,960,540)
-  const pixels=paint.getImageData(0,0,960,540)
-  const data=pixels.data
-  for(let i=0;i<data.length;i+=4){
-    const green=data[i+1]-Math.max(data[i],data[i+2])
-    if(green>40)data[i+3]=clamp(255-(green-40)*3,0,255)
-  }
-  paint.putImageData(pixels,0,0)
-  cockpitArt.ready=true
-}
-cockpitSource.src=src
-return cockpitArt
-}
-const cockpitArt=loadCabin('assets/029.png')
-const vitoArt=loadCabin('assets/030.png')
+const cockpitArt=loadSprite('cab0')
+const vitoArt=loadSprite('cab1')
 const rimX=457,rimY=420,rimRadius=108
 function onRim(){
   return Math.abs(Math.hypot(mx-rimX,my-rimY)-rimRadius)<31
@@ -2191,8 +2160,8 @@ function drawRoadView(a,curve,toEnd){
       local(x,394,1,()=>{c.rotate(a.speed*.11-.65);R(-44,-2,44,4,red)})
     }
     if(a.postal)postLogo(103,25,42,true)
-  }else if((a.vito||a.reason==='trailer')&&vitoArt.ready)c.drawImage(vitoArt,0,0)
-  else if(cockpitArt.ready)c.drawImage(cockpitArt,0,0)
+  }else if((a.vito||a.reason==='trailer')&&vitoArt.naturalWidth)c.drawImage(vitoArt,0,0)
+  else if(cockpitArt.naturalWidth)c.drawImage(cockpitArt,0,0)
   else R(0,320,960,220,ink)
 }
 function haulRoad(dt){
@@ -2712,9 +2681,9 @@ if(s.fuel<tripLitres)return say('For lite diesel • Velg Bensinstasjon på kart
 const plaza=new Image;plaza.src='assets/015.png'
 let shopper=130,doors=[180,504,828,1151,1545],heat=0,nap=0
 
-const interiors=new Image(),fleet=new Image()
+const interiors=new Image()
 interiors.src='assets/016.png'
-fleet.src='assets/017.png'
+
 s.paid??=[]
 if(s.pending){s.paid.push(s.pending[1]);s.plaza=doors[s.pending[0]];s.pending=null}
 if(!s.license){if(s.order===0)s.order=-1;if(s.hitch){s.hitch=false;if(s.cargo.length>2)s.drops.push(...s.cargo.splice(2).map((a,i)=>({l:0,x:933+i*62,y:420,v:0,a})))}}
@@ -2907,17 +2876,11 @@ function passTest(){s.license=true;save();mode='passed';scene='';beep(950,.4)}
 function passed(){background();box(118,125,724,300);T('Oppkjøring bestått!',480,190,34,mint)
 T('Byggmax kan låne deg henger.',480,247,21);T('Du kan jobbe som brønnborer og hos Tokle.',480,286,21);btn(303,332,354,60,'Fortsett',cancelExam,gold)}
 
-let garage={},cars=[]
+let garage={},cars=[0,1,2].map(i=>loadSprite('garage'+i))
 const vehicleNames=['Rød stasjonsvogn','Blå kombi','Gul pickup']
 function client(l,b,w){
 let i=garage.car??0
-if(!fleet.naturalWidth)return
-if(!cars[i]){
-let [x,y,u,v]=[[260,15,1019,331],[320,353,903,311],[263,673,1010,350]][i],can=document.createElement('canvas')
-can.width=u;can.height=v;let ctx=can.getContext('2d');ctx.drawImage(fleet,x,y,u,v,0,0,u,v)
-let data=ctx.getImageData(0,0,u,v),p=data.data
-for(let j=0;j<p.length;j+=4)if(p[j]>100&&p[j+2]>95&&p[j+1]<p[j]*.52&&p[j+1]<p[j+2]*.55)p[j+3]=0
-ctx.putImageData(data,0,0);cars[i]=can}
+if(!cars[i].naturalWidth)return
 let h=w*cars[i].height/cars[i].width;c.drawImage(cars[i],l,b-h,w,h)}
 const issues=[['Bilen trekker til høyre','Hjul','Trykk','2,5 bar','0,6 bar'],['Ett lys virker ikke','Lys','Spenning','12 V','0 V'],['Motoren går varm','Kjøling','Trykk','1,2 bar','0 bar']]
 const systems=[['Venstre foran','Høyre foran','Venstre bak','Høyre bak'],['Nærlys','Baklys','Bremselys','Blinklys'],['Øvre slange','Returslange','Nedre slange','Varmeapparat']]
@@ -4233,12 +4196,18 @@ if(!s.lives&&s.ready)openRest()
 async function startGame(){
   const status=document.getElementById('loading')
   try {
-    await Promise.all([art,mailSheet,pics[0]].map(img=>img.decode()))
+    const essential=[playerSprite,tile['0-'+colors[s.car]],tile['1-'+colors[s.home]]]
+    if(mode==='setup')essential.push(...colors.flatMap(col=>[tile['0-'+col],tile['1-'+col]]))
+    const loaded=await Promise.all(essential.map(img=>spriteLoads.get(img)))
+    if(loaded.includes(false))throw Error('Mangler spillbilder')
+    await Promise.all([...essential,...pics].map(img=>img.decode()))
   } catch {
     status.textContent='Kunne ikke laste spillbildene. Trykk for å prøve igjen.'
     status.onclick=()=>location.reload()
     return
   }
+  // Keep the character visible if a browser discards graphics buffers.
+  el.addEventListener('contextrestored',()=>{c.imageSmoothingEnabled=false})
   status.remove()
   requestAnimationFrame(frame)
 }
