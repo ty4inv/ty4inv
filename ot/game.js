@@ -4,7 +4,18 @@ c.imageSmoothingEnabled=false
 const dailyWages=[500,800,1200,1500,2000]
 const ink='#101932',navy='#203353',white='#fff6d9',gold='#ffcf41',mint='#6bf3bd',red='#ff7064',steel='#a6c3ce',wood='#c5783e',jobs=['Postmann','Bilmekaniker','Brønnborer','Tokle Eiendomsdrift AS','Lastebilsjåfør'],steps=['Grunnmur','Kledning','Tak','Vinduer','Innredning'],prices=[450,700,850,600,900],parts=['Dynamo','Bremser','Starter'],colors=['#f9e8c9','#756158','#d84343','#2c9290','#436cc4','#f6ac36','#fd8caf','#474657'],key='ot.knarvik.v1'
 let s={money:1000,job:0,level:0,stock:false,car:1,home:0,hp:3,shifts:0,up:[],spares:[0,0,0],b:0,clock:0,lk:0,pc:0,online:false,order:-1,bills:[],serial:100,ready:false},failed=false
-try{Object.assign(s,JSON.parse(localStorage.getItem(key)))}catch{failed=true}
+Object.assign(s,{cargo:[],drops:[],bag:'',installed:[],leak:false,trips:0,hitch:false,first:true})
+let unreadableSave=false
+try{
+  const raw=localStorage.getItem(key)
+  if(raw!==null){
+    const data=JSON.parse(raw)
+    if(!data||typeof data!=='object'||Array.isArray(data))throw Error('Ugyldig lagring')
+    Object.assign(s,data)
+  }
+}catch{unreadableSave=true}
+if(!Number.isInteger(s.home)||!colors[s.home])s.home=0
+if(!Number.isInteger(s.car)||!colors[s.car])s.car=1
 if(!s.ownsScania){
   s.truck=false
   if(s.job===4){
@@ -36,7 +47,7 @@ function restartScreen(dt){
  btn(199,306,257,59,'Avbryt',()=>newGamePrompt=false,mint)
  btn(479,306,280,59,'Slett og start på nytt',()=>{resetting=true;fadeTime=0},'#a22d44')
 }
-function save(){if(resetting)return;if(s.fuelDebt && s.money>0){let n=Math.min(s.money,s.fuelDebt);s.money-=n;s.fuelDebt-=n;say('Nødfylling • '+n+' kr trukket')}try{localStorage.setItem(key,JSON.stringify(s))}catch{failed=true}}
+function save(){if(resetting||unreadableSave)return;if(s.fuelDebt && s.money>0){let n=Math.min(s.money,s.fuelDebt);s.money-=n;s.fuelDebt-=n;say('Nødfylling • '+n+' kr trukket')}try{localStorage.setItem(key,JSON.stringify(s));failed=false}catch{failed=true}}
 function beep(f=560,d=.09){if(s.silent)return;try{ac??=new AudioContext;ac.resume();let o=ac.createOscillator(),g=ac.createGain();o.type='square';o.frequency.value=f;o.connect(g);g.connect(ac.destination);g.gain.value=.035;g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+d);o.start();o.stop(ac.currentTime+d)}catch{}}
 function say(a){note=a;until=t+2.5;beep(740)}
 const R=(x,y,w,h,k)=>{c.fillStyle=k;c.fillRect(Math.round(x),Math.round(y),w,h)},box=(x,y,w,h,k=navy,b=ink,n=4)=>{R(x,y,w,h,b);R(x+n,y+n,w-n*2,h-n*2,k)},T=(a,x,y,z=20,k=white,align='center',max=940)=>{c.fillStyle=k;c.font='bold '+z+'px Consolas,monospace';c.textAlign=align;c.textBaseline='middle';c.fillText(a,x,y,max)},D=(x,y,r,k)=>{c.fillStyle=k;c.beginPath();c.arc(x,y,r,0,7);c.fill()},hit=(x,y,w,h)=>mx>=x&&mx<x+w&&my>=y&&my<y+h,clamp=(a,l,h)=>Math.max(l,Math.min(h,a))
@@ -52,7 +63,6 @@ btn(375,454,210,61,'Start livet  ›',()=>{s.ready=true;mode='world';save()},gol
 const fault=()=>s.broken??0,apps=['NAV.no','FINN.no','Kontakter','Biltema','Butikker','Utstyr','Huset','Garasje','Internett']
 function purchase(cost,f){if(s.money<cost)return say('Mangler '+(cost-s.money)+' kr');s.money-=cost;f();save();say('Kjøpt for '+cost+' kr')}
 
-Object.assign(s,{cargo:[],drops:[],bag:'',installed:[],leak:false,trips:0,hitch:false,first:true,...JSON.parse((()=>{try{return localStorage.getItem(key)||'{}'}catch{return '{}'}})())})
 if(!s.migrated){s.fixed=s.pc?3:Math.min(3,s.level);s.migrated=true;if(s.stock)s.cargo.push(['Takplater','Isolasjon','Ytterdør'][s.fixed]||'Matpose');save()}
 let room=false,pace=0,panel='',trip={},task={},tile={},sky=new Image
 sky.src='assets/002.png'
@@ -3654,7 +3664,21 @@ if(type==2&&!m.jam&&!m.stop&&hit(p.x-34,p.y-138,68,276)){m.drag=true;m.off=my-p.
 if(type==3){if(!m.p)m.drag=hit(65,245,224,53)
 else{let h=nails(layout()[n]);if(h.some(([a,b],i)=>i>=m.p-1&&Math.hypot(mx-a,my-b)<26)){if(m.p==1&&Math.hypot(mx-h[1][0],my-h[1][1])<26&&!s.up[3])return say('Ta øverste eller venstre først');beep(190);if(++m.p==3||s.up[3]){m.p=0;if(++m.n==layout().length){if(m.id==3||m.id==5)stage('paint');else finish()}}}}}
 }
-el.onpointercancel=()=>{down=false;if(pump)pump.drag=pump.flow=false}
+function cancelGesture(){
+  down=false
+  if(pump)pump.drag=pump.flow=false
+  if(mode==='craft'&&workpiece.drag){workpiece.drag=false;workpiece.x=157;workpiece.y=294}
+  if(mode==='site'){job12.drag=false;job12.grab=-1}
+  if(mode==='yard'&&yard){
+    yard.gripping=yard.braking=yard.shifting=false
+    yard.targetAngle=0
+  }
+  if(mode==='freight')shift.drag=null
+  if(exam)exam.drag=false
+  m.drag=g.drag=task.scanning=task.drag=trip.drag=trip.turning=desk.drag=garage.drag=false
+  garage.grab=''
+}
+el.onpointercancel=cancelGesture
 el.onpointerup=e=>{if(paused||newGamePrompt){down=false;return}if(mode=="fuel"){point(e);down=false;pumpRelease();return}if(ringing())return;point(e);down=false;task.scanning=false;if(mode=='site'&&!paused)siteUp();if(mode=='craft'&&!paused)buildUp();if(mode=='task'&&task.kind=='rig'&&task.drag&&!paused)releaseHose();if(mode=='service'&&garage.drag){garage.drag=false;garage.drop=true}if(mode=='hook'&&exam.drag){exam.drag=false;if(exam.lifted&&Math.hypot(exam.x-497,exam.y-331)<29)linked();else say('Løft først, senk så på kula')}if(mode=='desk'&&desk.drag){desk.drag=false;desk.drop=true}g.drag=false;task.drag=false;if(mode=='travel'&&!paused)releaseGear();trip.drag=false;if(mode!='game'||!m.drag)return;m.drag=false;let n=m.n
 if(m.type==0&&Math.abs(m.box.x-408-n%3*93)<69&&Math.abs(m.box.y-402+Math.floor(n/3)*65)<55){beep();if(++m.n==6){mode='travel';trip={postal:true,dest:-4,automatic:true,gear:0,pos:0,vel:0,turn:0,distance:0}}}
 if(m.type==2&&!paused&&!m.jam&&!m.stop&&canDrop()){
@@ -3729,7 +3753,18 @@ if(k=='e')use();if([' ','w','arrowup'].includes(k)&&v==0){v=-575;beep(420)}}
 else if(mode=='game'){if(m.drive&&['a','d','arrowleft','arrowright'].includes(k))move(k=='a'||k=='arrowleft'?-1:1);if(k=='b'&&m.type==1)swear()}
 else if(mode=='reward'&&k=='enter')mode='world'}
 window.onkeyup=e=>keys[e.key.toLowerCase()]=false
-window.onblur=()=>{if(mode=='craft'){workpiece.drag=false;workpiece.x=157;workpiece.y=294}if(sounding>=0)fx[sounding].pause();sounding=-1;motor.pause();keys={};m.drag=false;g.drag=false;task.scanning=false;task.drag=trip.drag=false;trip.turning=false;desk.drag=false;garage.drag=false;garage.grab='';if(exam)exam.drag=false;if(mode=='site'){job12.drag=false;job12.grab=-1};if(['site','craft','hook','slalom','service','shop','mall'].includes(mode)||mode=='desk'||mode=='game'||mode=='extra'||mode=='task'||mode=='travel')paused=true}
+function suspendGame(){
+  cancelGesture()
+  keys={}
+  if(sounding>=0)fx[sounding].pause()
+  sounding=-1;motor.pause()
+  if(['site','craft','hook','slalom','service','shop','mall','desk','game','extra','task','travel','yard','freight','fuel'].includes(mode))paused=true
+}
+window.addEventListener('blur',suspendGame)
+document.addEventListener('visibilitychange',()=>{
+  if(document.hidden){suspendGame();save()}
+  else last=0
+})
 
 const people=['Kristoffer','Bjarte','Kristian','LK','Fredrik','Henrik','Jostien','Jakob','Moren til Øyvind','Faren til Øyvind','Laksen','NAF'], tasks=['Rygg med henger','Kjør kran'],day=()=>1+Math.floor((s.clock+100)/1200)
 let callText='',scene='',g={},prev=-1
@@ -4187,7 +4222,7 @@ T(m.withheld?'Trekk etter fengsel   −'+m.withheld+' kr':!s.lives?(m.shiftCompl
 btn(310,343,340,56,'Fortsett  [Enter]',()=>mode='world',gold)}
 if(working()&&(mode=='service'||mode=='extra'&&scene!='drive'||mode=='desk'&&['sort','jack','fault','inspect','pump'].includes(desk.name)||mode=='task'&&['lift','cut'].includes(task.kind)||mode=='game'&&[1,2].includes(m.type)))btn(17,495,193,38,t<boostEnd?'FAEN! ×2  '+Math.ceil(boostEnd-t)+' s':'B  Bann • ×2',swear,t<boostEnd?red:navy,16)
 if(until>t){if(panel=='car'){pill(48,447,560,46,ink);T(note,328,471,16,gold,'center',535)}else if(phone){pill(25,111,561,47,ink);label(note,305,135,17,gold,'center',535)}else{box(120,104,720,45);T(note,480,127,18,gold)}}
-soundFrame();if(failed){R(0,0,960,19,ink);T('Lagring er blokkert av nettleseren',480,10,14,red)}
+soundFrame();if(failed||unreadableSave){R(0,0,960,19,ink);T(unreadableSave?'Kan ikke lese lagringen. Fremgangen lagres ikke nå.':'Lagring er blokkert av nettleseren',480,10,14,red)}
 if(paused)pauseMenu()
 
 el.style.cursor=mode==='yard'&&yard.step==='road'&&!paused&&yard.gripping?'none':mode==='yard'&&yard.step==='road'&&!paused&&onRim()?'grab':buttons.some(b=>hit(...b))||(mode=='game'||mode=='extra')?'pointer':'default';requestAnimationFrame(frame)}

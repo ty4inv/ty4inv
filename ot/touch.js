@@ -74,8 +74,15 @@
   toggle.onclick=()=>setTouch(!enabled)
   setTouch(navigator.maxTouchPoints>0||matchMedia('(pointer:coarse)').matches)
   orientationChanged()
-  window.addEventListener('blur',reset)
-  document.addEventListener('visibilitychange',reset)
+  function interruptTouch(){
+    finger=null
+    reset()
+  }
+  window.addEventListener('blur',interruptTouch)
+  document.addEventListener('visibilitychange',interruptTouch)
+  el.addEventListener('lostpointercapture',e=>{
+    if(e.pointerId===finger){finger=null;cancelGesture()}
+  })
   for(const pad of pads){
     pad.oncontextmenu=e=>e.preventDefault()
     pad.onpointerdown=e=>{
