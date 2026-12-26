@@ -166,5 +166,30 @@ function checkMarket(){
   x=720;use()
   assert.deepEqual(s.cargo,[kitName])
   assert.equal(s.bag,'')
+  s.fixed=4;s.doubleLicence=false;s.license=s.truckLicence=true
+  assert.equal(currentGoal(),'Ta Alle sertifikatene')
+  s.doubleLicence=true;s.storyComplete=true
+  assert.equal(currentGoal(),'Slå Kristian og Fredrik i Warfork')
+  s.beatKristian=true
+  assert.equal(currentGoal(),'Slå Fredrik i Warfork')
+  s.beatKristian=false;s.beatFredrik=true
+  assert.equal(currentGoal(),'Slå Kristian i Warfork')
+  tick();assert.ok(!finale)
+  s.beatKristian=true;tick();assert.ok(finale)
+  continueLife();tick();assert.ok(!finale)
+  start(5);restartWorld();assert.equal(finnDone(),0)
+  for(let n=1;n<=3;n++){
+    start(5);assert.equal(mode,'craft')
+    buildDone();assert.equal(finnDone(),n)
+    restartWorld()
+  }
+  const balance=s.money
+  start(5);assert.equal(mode,'world')
+  mode='rest';start(5);assert.equal(mode,'rest')
+  assert.equal(s.money,balance)
+  assert.equal(JSON.parse(raw).finnCount,3)
+  s.clock+=1200;assert.equal(finnDone(),0)
+  start(5);buildDone();assert.equal(finnDone(),1)
+  console.log('Goals, end screen and daily limit OK')
 }
 new Function('raw','assert',mock+code+'\n('+checkMarket.toString()+')()')('{}',assert)

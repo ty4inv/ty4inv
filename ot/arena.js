@@ -175,6 +175,11 @@ const arena=(()=>{
       streak=bots.length?1:0
       if(group)phase='end'
       else phase=++score[streak]===5?'end':'point'
+      if(phase==='end'&&!streak){
+        if(group)s.beatFredrik=true
+        else s.beatKristian=true
+        save()
+      }
       timer=1.25;release();keys={};beep(streak?95:860,.22)
     }
   }

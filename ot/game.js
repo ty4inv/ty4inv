@@ -1112,7 +1112,7 @@ else{
 row(2,s.ownTrailer?s.hitch?'Koble fra egen henger':'Koble til egen henger':'Kjøp tilhenger  •  1 200 kr',trailerTrade,gold)
 row(3,s.ownsScania?'Scania • Kjøpt':s.truckLicence?'Scania • 2 000 kr':'Scania • krever klasse C',purchaseScania)
 row(4,'Møbler',()=>phone='Møbler')
-row(5,'Småjobb • bygg en benk',()=>start(5))}}
+row(5,finnLabel(),()=>start(5))}}
 if(phone==apps[3])label(atCentre()?'Til tunet':s.money+' kr',913,94,16,mint,'right');if(phone==apps[3])extraGoods(item,true);if(phone==apps[3])item(437,28,'Prosjektdeler',()=>openMarket(null,false),gold);if(phone==apps[3])auto.forEach((v,i)=>{
 let cost=[0,80,150,150,150,120,180,500][i],owned=i==7&&(s.installed.includes(v)||s.drops.some(d=>d.a==v)||s.bag==v)
 item(122+i*32,30,v+'   '+(owned?s.installed.includes(v)?'✓ Montert':'Bestilt':cost+' kr'),()=>{if(!owned)sendItem(v,cost);else say(s.installed.includes(v)?'Automatgir er montert':'Ta pakken med til bilen og trykk E')},i==7?mint:navy);carArt(v,655,137+i*32,31)})
@@ -1500,7 +1500,7 @@ function restScene(dt){
  pill(445,147,491,369,'#091629f2',19)
  T('Hva vil du gjøre?',476,183,23,white,'left')
  btn(470,213,440,57,centreOpen()&&centreOpen(s.clock+10)?'Dra til Vinmonopolet':'Vent til åpning og dra til Vinmonopolet',wineTrip,mint,17)
- btn(470,280,440,56,'FINN.no  /  Bygg en benk  •  300 kr',()=>start(5),navy,18)
+ btn(470,280,440,56,'FINN.no  /  '+finnLabel(),()=>start(5),navy,16)
  btn(470,347,440,55,'Q   Mobil',()=>phone='main',navy)
  if(s.lives===0&&s.fuseMounted)btn(37,166,346,53,'Nå er det faen meg nok',resetGame,'#973a39',17)
  if(!choices.length){T('Prosecco +5 liv   •   Annen alkohol +3 liv',690,451,17,steel);return}
@@ -1512,7 +1512,7 @@ function restScene(dt){
 }
 function restPhone(item,row,info){
  if(phone===apps[3]){extraGoods(item,false)
- }else if(phone===apps[1]&&mode==='rest')row(1,'Bygg en benk  •  300 kr',()=>start(5),mint)
+ }else if(phone===apps[1]&&mode==='rest')row(1,finnLabel(),()=>start(5),mint)
  else{if(mode==='rest')row(1,'FINN.no  /  Småjobb',()=>phone=apps[1],mint);row(2,'Biltema',()=>phone=apps[3])}
  row(5,'Lukk',()=>phone='')
 }
@@ -1548,7 +1548,10 @@ let minutes=Math.floor((s.clock*1.2+480)%1440),dark=clamp((Math.cos(minutes*Math
 R(0,0,960,540,'rgba(7,13,57,'+dark*(loc()?.25:.65)+')')
 visitFrame(dt);if(inside)pantry();for(let d of s.drops)if(d.l==loc()){d.v+=900*dt;d.y=Math.min(floor,d.y+d.v*dt);gifts.includes(d.a)?drawGift(gifts.indexOf(d.a),d.x-cam,d.y):isBottle(d.a)?bottle(d.a,d.x-cam,d.y-28,.7):d.a===fuseName?cabinet(d.x-cam,d.y-28,.18):auto.includes(d.a)?carArt(d.a,d.x-cam,d.y-29,74):parcel(d.x-cam-25,d.y-43,50,43)}
 ot(x-cam,y,inside?4.55:room?3:2.55)
-box(12,12,s.job==3?350:290,77);T('Jobb: '+jobs[s.job],26,35,19,gold,'left',s.job==3?326:262);T('Mål: '+(s.duty?'Dra på jobb':s.intro<2?'Sjekk postkassen':s.fixed<4?'Fiks huset':'Oppgrader huset'),26,65,18,white,'left')
+const goal=currentGoal(),goalWidth=s.job===3||goal.length>18?354:290
+box(12,12,goalWidth,77)
+T('Jobb: '+jobs[s.job],26,35,19,gold,'left',goalWidth-26)
+T('Mål: '+goal,26,65,goal.length>26?16:18,white,'left',goalWidth-26)
 box(641,12,213,50);T('Saldo: '+s.money+' kr',748,38,19,gold);lifeRing()
 box(382,14,196,43);T('Dag '+day()+'  '+String(Math.floor(minutes/60)).padStart(2,'0')+':'+String(minutes%60).padStart(2,'0'),480,36,17,mint)
 if(s.ill>s.clock)symptoms();if(nap>t){R(0,0,960,540,'#101932df');T('Z z z …',480,269,46,mint);return}
@@ -3376,10 +3379,25 @@ if(!walls){
 }
 box(1332,230,68,35,navy,white,2);T('551',1366,248,22,white);box(1326,275,80,140,door?'#1b7770':wood,white);D(1390,344,5,gold);R(1189,401,355,19,pipes?steel:'#554438');if(a==5)for(let i=0;i<9;i++)D(1228+i*10,351,6,i%2?red:gold)}
 
-function start(id){if(id===5){phone='';buildMenu(4);return}
+const finnLimit=3
+function finnDone(){return s.finnDay===day()?s.finnCount:0}
+function finnLabel(){
+  const n=finnDone()
+  return n>=finnLimit?'Dagsgrense nådd • 3/3':'Bygg en benk • 300 kr • '+n+'/'+finnLimit
+}
+function start(id){if(id===5){
+  if(finnDone()>=finnLimit)return say('Tre småjobber utført. Prøv igjen i morgen!')
+  phone='';buildMenu(4);return
+}
 
 phone='';mode='game';m={id,type:[0,1,2,3,3,3,1,3][id],pay:[...dailyWages.slice(0,4),0,300,340,0][id],n:0,p:0,boost:0,time:0,lane:1,ob:[],next:0,jam:id==2&&s.feedJam,pipe:sparePipe(),vehicle:s.shifts%3};down=false}
-function finish(){if(mode==='reward')return;if(m.id===8||m.id>=0&&m.id<4){
+function finish(){if(mode==='reward')return
+if(m.id===5){
+  if(finnDone()>=finnLimit)return restartWorld()
+  s.finnCount=finnDone()+1
+  s.finnDay=day()
+}
+if(m.id===8||m.id>=0&&m.id<4){
   m.deduction=shift?.penalty||0
   m.pay=dailyWages[m.id===8?4:m.id]-m.deduction
 }
@@ -4038,8 +4056,19 @@ s.plaza=0;room=inside=false;phone=panel='';x=720;y=420;pace=v=0
 }}
 
 let finale=false
+function allLicences(){return s.license&&s.truckLicence&&s.doubleLicence}
+function warforkWon(){return s.beatKristian&&s.beatFredrik}
+function currentGoal(){
+  if(s.duty)return 'Dra på jobb'
+  if(s.intro<2)return 'Sjekk postkassen'
+  if(s.fixed<4)return 'Fiks huset'
+  if(!allLicences())return 'Ta Alle sertifikatene'
+  if(warforkWon())return 'Kos deg i Knarvik!'
+  const opponent=s.beatKristian?'Fredrik':s.beatFredrik?'Kristian':'Kristian og Fredrik'
+  return 'Slå '+opponent+' i Warfork'
+}
 function continueLife(){
- finale=false;s.storyComplete=true;buttons=[];save()
+ finale=false;s.storyComplete=true;s.warforkFinaleSeen=true;buttons=[];save()
 }
 function victory(now){
  buttons=[];home();R(0,0,960,540,'#07183299')
@@ -4050,7 +4079,7 @@ function victory(now){
  T('ØT SITT LIV',480,124,20,mint)
  T('Du har fullført spillet!',480,180,40,gold)
  T('Huset er ferdig, og du har tatt alle sertifikatene.',480,239,21,white)
- T('Henger   ✓     Lastebil   ✓     Dobbel henger   ✓',480,282,18,mint)
+ T('Warfork   •   Kristian   ✓     Fredriks lag   ✓',480,282,18,mint)
  T('Nå kan du kose deg og prøve alt du vil i Knarvik.',480,339,20,white)
  btn(280,381,400,57,'Fortsett å spille',continueLife,gold,21)
 }
@@ -4213,7 +4242,7 @@ function jailScene(dt){
 function frame(now){
 reconcileDuty()
 expireOutdoorGifts()
-if(!s.storyComplete&&s.fixed===4&&s.license&&s.truckLicence&&s.doubleLicence&&['world','rest','mall'].includes(mode)&&!paused&&!phone&&!panel&&!newGamePrompt&&!waking&&!ringing()){
+if(!s.warforkFinaleSeen&&s.fixed===4&&allLicences()&&warforkWon()&&['world','rest','mall'].includes(mode)&&!paused&&!phone&&!panel&&!newGamePrompt&&!waking&&!ringing()){
  if(!finale){finale=true;keys={};down=false;beep(880,.38)}
  last=now;victory(now);requestAnimationFrame(frame);return}
 if(newGamePrompt){restartScreen(clamp((now-last)/1000,0,.05));last=now;requestAnimationFrame(frame);return}if(mode=='world'||mode=='mall'){onRegularShift=false;if(!s.lives)openRest()}if(redialAt&&now>=redialAt){redialAt=0;paused=false}let dt=clamp((now-last)/1000,0,.04);if(!s.inCustody&&mode!=='accident'&&mode!='setup'&&s.intro==2&&!paused&&last&&!document.hidden&&!(mode=='reward'&&m.shiftCompleted)){let old=s.clock;advanceTime(Math.min(1,(now-last)/1000));if(Math.floor(old/10)!=Math.floor(s.clock/10))save()}

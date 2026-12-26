@@ -113,13 +113,13 @@ function desktop46(discord){
  for(let i=0;i<14;i++)R(339+i*7,225+(i*13%30),6,66-(i*13%30),i%3?'#554290':'#a44276')
  D(389,254,19,'#fe886f');R(340,274,96,17,bg)
  text('WARFORK',455,244,25,mint);text('Kristian  •  Ekspert  •  Først til 5',455,277,15,white,292)
- pill(760,238,108,49,'#5865f2');T('Spill  ▸',814,262,18)
+ pill(760,238,108,49,'#5865f2');T(s.beatKristian?'✓ Spill':'Spill  ▸',814,262,18)
  ;['Pong mot Kristian','På lag med Kristian','WARFORK • Fredriks lag (7–12)'].forEach((name,i)=>{
    const y=331+i*59
    tile(323,y,565,52,()=>i===2?arena.start(true):openScene(['vs','coop'][i]),'#1b1e2f','#444b75')
    local(359,y+25,.67,()=>pad(0,0,[mint,gold,'#a58aff'][i]))
    text(name,397,y+26,18)
-   T('Spill  ›',822,y+26,16,steel)
+   T(i===2&&s.beatFredrik?'✓ Spill':'Spill  ›',822,y+26,16,i===2&&s.beatFredrik?mint:steel)
  })
 }
 
