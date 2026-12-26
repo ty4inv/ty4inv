@@ -1573,7 +1573,7 @@ if(room)btn(658,73,188,43,'Pynt huset',()=>{chosen=-1;panel='decor'},gold)
 if(heldLK()){let edge=x-cam<480?616:16;btn(edge,365,328,46,'F  '+(s.bag==gifts[0]?'Ta en øl':'Ta en røyk')+'  •  '+s.lkLeft+' igjen',useLK,gold);btn(edge,417,328,43,'X  Legg ned '+s.bag,drop)}
 if(meals.includes(s.bag))btn(640,122,307,49,'G  '+(s.bag=='Eplemost'?'Drikk ':'Spis ')+s.bag,eat,gold);if(isBottle(s.bag))btn(694,123,248,48,'G  Drikk '+s.bag,drink,gold);let a=action();if(a)btn(clamp(x-cam-123,12,700),room?141:inside?149:114,246,43,'E  '+a,use,mint)
 
-btn(768,484,180,48,'Q  Mobil',()=>phone='main',gold)}
+if(!document.body.classList.contains('touch'))btn(768,484,180,48,'Q  Mobil',()=>phone='main',gold)}
 
 
 function centreOpen(clock=s.clock){
@@ -1972,10 +1972,13 @@ function cameraPanel(a){
     if(a.flash>2.3)R(0,0,960,540,'rgba(255,255,245,'+((a.flash-2.3)*4)+')')
     pill(303,170,354,38,'#871d30',8);T('Fartsbot • 500 kr i postkassen',480,189,18,white)
   }else if(a.camera){
+    c.save()
+    if(document.body.classList.contains('touch'))c.translate(157,0)
     pill(102,165,147,46,'#091e38ed',9)
     D(126,188,19,red);D(126,188,15,white);T('60',126,188,17,ink)
     cameraIcon(169,188,.88)
     T(Math.ceil(a.camera-a.distance)+' m',214,188,15,white,'center',57)
+    c.restore()
   }
 }
 function gpsPanel(route,index,progress,camera,length){
@@ -2294,7 +2297,7 @@ function haulRoad(dt){
   if(!a.gripping&&!paused)buttons.push([rimX-139,rimY-139,278,278,()=>gripWheel(a)])
   steeringRim(a)
   if(!down)a.braking=false
-  btn(a.manual?569:34,480,a.manual?82:120,43,'Brems',()=>a.braking=true,'#8b292e',17)
+  if(!document.body.classList.contains('touch'))btn(a.manual?569:34,480,a.manual?82:120,43,'Brems',()=>a.braking=true,'#8b292e',17)
   if(parked){
     btn(307,224,346,53,'Parker • '+target,park,'#126351',19)
   }else if(!a.gripping&&!a.shifting&&a.speed<1){

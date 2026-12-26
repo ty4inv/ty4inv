@@ -1,6 +1,51 @@
 // Keep drag gestures on the canvas independent of fingers holding the controls.
 (() => {
   const toggle=document.getElementById('toggle')
+  const fullscreen=document.getElementById('fullscreen')
+  const tip=document.getElementById('screen-tip')
+  const landscape=matchMedia('(orientation: landscape)')
+  const root=document.documentElement
+  const inFullscreen=()=>document.fullscreenElement||document.webkitFullscreenElement
+  let hideTip,autoEnter=false
+  function fullscreenState(){
+    const active=!!inFullscreen()
+    fullscreen.setAttribute('aria-pressed',String(active))
+    fullscreen.setAttribute('aria-label',active?'Avslutt fullskjerm':'Fullskjerm')
+    fullscreen.textContent=active?'✕':'⛶'
+    tip.hidden=true
+    reset()
+  }
+  async function toggleFullscreen(){
+    autoEnter=false
+    try {
+      if(inFullscreen()){
+        await (document.exitFullscreen||document.webkitExitFullscreen).call(document)
+      }else{
+        const enter=root.requestFullscreen||root.webkitRequestFullscreen
+        if(!enter)throw Error()
+        await enter.call(root,{navigationUI:'hide'})
+      }
+    }catch{
+      tip.textContent='Nettleseren tillater ikke fullskjerm her. Prøv «Legg til på Hjem-skjermen» og åpne spillet derfra.'
+      tip.hidden=false
+      clearTimeout(hideTip)
+      hideTip=setTimeout(()=>tip.hidden=true,5000)
+    }
+  }
+  fullscreen.onclick=toggleFullscreen
+  for(const name of ['fullscreenchange','webkitfullscreenchange'])
+    document.addEventListener(name,fullscreenState)
+  // Use the next touch after rotation for browsers requiring user activation.
+  function orientationChanged(){
+    reset()
+    autoEnter=enabled&&landscape.matches&&!inFullscreen()&&!!document.fullscreenEnabled
+    if(!landscape.matches&&inFullscreen())toggleFullscreen()
+  }
+  landscape.addEventListener('change',orientationChanged)
+  window.addEventListener('pointerup',e=>{
+    if(autoEnter&&e.pointerType==='touch'&&e.target!==fullscreen&&e.target!==toggle)
+      toggleFullscreen()
+  })
   const pads=['left','right'].map(id=>document.getElementById(id))
   const held=new Map()
   let enabled=false, previous='', finger=null
@@ -19,6 +64,8 @@
   function setTouch(value){
     reset()
     enabled=value
+    autoEnter=false
+    if(!enabled&&inFullscreen())toggleFullscreen()
     document.body.classList.toggle('touch',enabled)
     toggle.setAttribute('aria-pressed',String(enabled))
     toggle.textContent=enabled?'Skjul knapper':'Mobilstyring'
@@ -26,6 +73,7 @@
   }
   toggle.onclick=()=>setTouch(!enabled)
   setTouch(navigator.maxTouchPoints>0||matchMedia('(pointer:coarse)').matches)
+  orientationChanged()
   window.addEventListener('blur',reset)
   document.addEventListener('visibilitychange',reset)
   for(const pad of pads){
@@ -81,7 +129,8 @@
       const crane=mode==='extra'&&scene==='crane'
       const road=mode==='yard'&&yard.step==='road'
       if(!road&&!crane)arrows.push(['Shift','Sakte'])
-      return [arrows,[['w',crane?'Løft':'Gass'],['s',crane?'Senk':road?'Brems':'Rygg'],menu]]
+      const pedals=[['w',crane?'Løft':'Gass'],['s',crane?'Senk':road?'Brems':'Rygg']]
+      return road?[[...arrows,menu],pedals]:[arrows,[...pedals,menu]]
     }
     return [mode==='extra'&&scene==='sofa'||mode==='game'&&m.drive?arrows:[],working()?[['b','Bann'],menu]:[menu]]
   }
@@ -89,11 +138,16 @@
     requestAnimationFrame(render)
     if(!enabled)return
     const layout=controls()
-    const id=JSON.stringify(layout)
+    const walking=mode==='world'&&!panel&&!phone&&!paused&&!newGamePrompt&&!ringing()&&!s.inCustody&&!waking&&!finale
+    const driving=mode==='yard'&&yard.step==='road'&&!paused&&!ringing()&&!waking&&!s.inCustody&&!newGamePrompt
+    const useRails=!walking&&!driving&&layout.some(pad=>pad.length)
+    const id=JSON.stringify([layout,useRails,driving,mode==='setup'])
     if(previous===id)return
     previous=id
     reset()
     document.body.classList.toggle('start',mode==='setup')
+    document.body.classList.toggle('panel-layout',useRails)
+    document.body.classList.toggle('driving',driving)
     pads.forEach((pad,i)=>{
       pad.classList.toggle('digits',layout[i].length>=6)
       pad.replaceChildren()
