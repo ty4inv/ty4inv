@@ -692,6 +692,7 @@ function buildMenu(i=-1,small=true){
 mode='craft';buttons=[];down=false;workpiece={i,small:i==4&&small,p:blueprint(i),n:0,step:i<0?'menu':i==2?'measure':i==5?'sand':'place',goal:pick(4),len:80+pick(11)*10,cuts:[],progress:0,cells:new Set(),x:157,y:294,vx:0,vy:0}}
 function buildStep(z){let a=workpiece;a.step=z;a.drag=false;a.x=157;a.y=294;a.vx=a.vy=a.progress=0;buttons=[];down=false;beep(395)}
 function buildDone(){
+  if(workpiece.step!=='end')return
   if(!workpiece.small && shift.toklePart===1){
     shift.toklePart=2
     buildMenu([1,5,4,5,5,3][workpiece.i],false)
@@ -734,12 +735,13 @@ label('To oppdrag • 1 500 kr',x+136,y+153,18,mint)
 buttons.push([x,y,272,177,()=>buildMenu(j,false)])});return}
 let speed=(t<boostEnd?2:1)*(s.up[3]&&['saw','fasten'].includes(z)?1.7:1)
 let tip={place:'Legg alle delene først. Dra til krysset og slipp når feltet er grønt.',fasten:'Grip drillen. Fest alle gule skruer i valgfri rekkefølge.',measure:'Klikk på linjalen ved riktig lengde for å merke planken.',saw:'Grip saga og dra den fram og tilbake langs kuttmerket.',sand:'Grip sliperen og puss hele flaten med jevne strøk.',color:'Velg malingen som matcher fargeprøven.',paint:'Grip penselen og dekk hele panelet med riktig farge.',end:!a.small&&shift.toklePart===1?'Første del ferdig. Fortsett til neste oppdrag.':'Ferdig! Kontroller resultatet og hent lønnen.'}[z]
+if(a.small&&z==='paint')tip='Mal hele benken, også beina og tverrbordet.'
 pill(14,12,932,84,'#101c2aed');label((a.small?'':shift.toklePart+'/2  ')+woodJobs[i],36,38,24,gold,'left');label((a.small?'FINN.no':'Tokle Eiendomsdrift AS')+'   /   '+(a.small?300:dailyWages[3])+' kr',775,39,16,mint,'right',365);label(tip,36,71,18,white,'left',725)
 btn(811,28,116,47,'Avbryt',()=>mode='world')
 pill(28,139,232,303,'#132033ef')
 if(a.drag){spring(a,dt,472);if(z!='place'){a.x=mx;a.y=my}}
 let u=a.x,b=a.y
-if(p.length){
+if(p.length&&(!a.small||z==='place'||z==='fasten')){
 if(!i){board(369,405,523,28);for(let j=0;j<5;j++)board(388+j*116,182,21,237)}
 p.forEach(([x,y,w,h],j)=>{
 if(j>n){R(x,y,w,h,'#b9dfff24');c.strokeStyle='#bddef77a';c.lineWidth=1;c.strokeRect(x,y,w,h);return}
@@ -752,7 +754,7 @@ let screws=p.flatMap(([x,y,w,h])=>!i?[[x+w/2,y+h/2]]:w>h?[[x+19,y+h/2],[x+w-19,y
 let hover=-1,dist=30
 screws.forEach(([l,r],j)=>{let d=Math.hypot(u-l,b-r);if(!a.doneS.has(j)&&d<dist){dist=d;hover=j}})
 if(a.drag&&hover>=0){if(a.focus!=hover){a.focus=hover;a.progress=0}
-noise=1;a.progress+=dt*speed*2.6;if(a.progress>=1){a.doneS.add(hover);a.progress=0;beep(190);if(a.doneS.size==screws.length)buildStep('end')}}
+noise=1;a.progress+=dt*speed*2.6;if(a.progress>=1){a.doneS.add(hover);a.progress=0;beep(190);if(a.doneS.size==screws.length)buildStep(a.small?'sand':'end')}}
 screws.forEach(([l,r],j)=>{let done=a.doneS.has(j);if(!done)D(l,r,12,j==hover?white:gold);hex(l,r,done?8:10,done?mint:gold,j==hover?a.progress*8:0)})
 label(a.doneS.size+' / '+screws.length+' skruer',145,168,18,mint)
 }else label('Del '+(n+1)+' / '+p.length,145,168,19,mint)
@@ -772,15 +774,35 @@ if(a.progress>=1){a.cuts.push(a.len);a.len=80+pick(11)*10;buildStep(++a.n==3?'en
 for(let j=0;j<n;j++){board(300,373+j*25,a.cuts[j]*3,24);label(a.cuts[j]+' cm',340,385+j*25,14,ink)}
 }else{
 let k=tones[a.goal];label('Fargeprøve',143,169,18);pill(51,192,186,38,k);label(tints[a.goal],144,211,17,ink==k?white:'#fff')
-for(let j=0;j<5;j++)board(322,163+j*53,560,53)
-for(let j=0;j<10;j++)for(let q=0;q<20;q++){
-let l=322+q*28,r=163+j*26.5,id=j*20+q
-if(a.drag&&Math.hypot(u-l-14,b-r-13)<(speed>1?59:42)){a.cells.add(id);if(z=='sand')noise=3}
-if(z=='sand'&&!a.cells.has(id))R(l,r,28,27,'#4026119e')
-if(z=='paint'&&a.cells.has(id)||z=='end')R(l,r,28,27,k+'db')}
+// Keep the original bench silhouette through sanding and painting.
+let area=0
+const surface=a.small?p:Array.from({length:5},(_,j)=>[322,163+j*53,560,53])
+for(const [x,y,w,h] of surface){
+ board(x,y,w,h)
+ const cols=Math.ceil(w/28),rows=Math.ceil(h/28),cw=w/cols,ch=h/rows
+ for(let j=0;j<rows;j++)for(let q=0;q<cols;q++){
+   const l=x+q*cw,r=y+j*ch
+   if(a.small&&h>w&&p.some(([bx,by,bw,bh])=>bw>bh&&l>=bx&&l+cw<=bx+bw&&r>=by&&r+ch<=by+bh))continue
+   const id=area++
+   const centerX=l+cw/2,centerY=r+ch/2
+   if(a.drag&&Math.hypot(u-centerX,b-centerY)<(speed>1?59:42)){
+     a.cells.add(id);if(z==='sand')noise=3
+   }
+   const rough=z==='sand'&&!a.cells.has(id)
+   if(rough||z==='paint'&&a.cells.has(id)||z==='end'){
+     R(l,r,Math.ceil(cw),Math.ceil(ch),rough?'#4026119e':k+'db')
+   }
+ }
+}
+if(a.small){
+ for(const [x,y,w,h] of p){
+   const ends=w>h?[[x+19,y+h/2],[x+w-19,y+h/2]]:[[x+w/2,y+22],[x+w/2,y+h-22]]
+   for(const [l,r] of ends)hex(l,r,5,steel)
+ }
+}
 if(z=='sand'||z=='paint'){
 let sander=z=='sand';icon(sander?10:11,a.drag?u:145,a.drag?b+(sander?-31:43):311,125)
-bar(53,398,181,a.cells.size/200);if(a.cells.size==200){a.cells.clear();buildStep(sander?'color':'end')}}
+bar(53,398,181,a.cells.size/area);if(a.cells.size===area){a.cells.clear();buildStep(sander?'color':'end')}}
 if(z=='color')tones.forEach((v,j)=>{let x=302+j*158;pill(x,444,148,46,v);label(tints[j],x+74,467,16);buttons.push([x,444,148,46,()=>v==k?buildStep('paint'):jobError('Se på fargeprøven til venstre')])})
 }
 if(z=='end'){label('Godt jobbet!',143,273,21,mint);btn(42,319,202,59,!a.small&&shift.toklePart===1?'Neste oppdrag →':'Hent '+(a.small?300:dailyWages[3])+' kr',buildDone,gold)}
@@ -831,6 +853,7 @@ if(s.hp===0)s.wear[fault()]=0
 else if(s.hp<3)s.wear[(s.repairs||0)%3]=s.hp*33
 s.mods=[0,0,0,0];s.pantry=[0,0];save()}}
 function mailTick(){
+checkRental()
 if(!s.ready||s.intro<2||s.mailDay>=day())return
 let n=s.inbox.length
 while(s.mailDay<day()){
@@ -884,7 +907,7 @@ label(o.title,144,194,27,ink,'left',640)
 let lines=o.kind=='guide'?['Hei ØT! Du har 1 000 kr, ei campingvogn og et hus som trenger litt hjelp.','Målet er å bygge ferdig huset og oppgradere alt arbeidsutstyret.','Fiks taket, isoler veggene og sett inn en dør. Jula selger verktøy.','Velg jobb på NAV under Internett. Startbatteriet er gratis hos Biltema.','Men først må du lese det andre brevet …']:
 o.kind=='opening'?['Kjære Øyvind,','Gratulerer med 1 000 kr på konto. Fellesskapet trenger 900 av dem.','Jeg har trukket beløpet. Du har 100 kr igjen av startkapitalen.','Fra dag 5 trekker vi 50 % av saldoen hver femte dag.','Med vennlig hilsen Jonas Gahr Støre']:
 o.kind=='tax'?['Kjære Øyvind,','Saldo før skatt var '+o.base+' kr. Skattesatsen er 50 %.','Vi har trukket '+o.due+' kr, avrundet til nærmeste krone.','Saldo rett etter trekket var '+(o.base-o.due)+' kr.','Neste skatteoppgjør kommer på dag '+(o.day+5)+'.']:
-['Til Øyvind i Knarvik',o.speed?'Fotoboksen målte '+o.speed+' km/t i en 60-sone.':o.title==='Egenandel etter ulykke'?'Egenandel for skader på kjøretøy.':o.title==='Bompenger'?o.crossings+' passeringer × 24 kr':o.title=='Veiavgift'?'Veiavgift for bilen din.':'Strøm til campingvogna og huset.','Beløp   '+o.due+' kr',o.paid?'Betalt. Takk for innbetalingen!':'Betal før dag '+(o.day+3)+'. Ellers henter politiet deg.',o.paid?'':'Straffen er ett døgn i fengsel og trekk i saldo og lønn.']
+['Til Øyvind i Knarvik',o.rental?'Hengeren ble hentet etter 48 timer. Utlån sperret i tre døgn.':o.speed?'Fotoboksen målte '+o.speed+' km/t i en 60-sone.':o.title==='Egenandel etter ulykke'?'Egenandel for skader på kjøretøy.':o.title==='Bompenger'?o.crossings+' passeringer × 24 kr':o.title=='Veiavgift'?'Veiavgift for bilen din.':'Strøm til campingvogna og huset.','Beløp   '+o.due+' kr',o.paid?'Betalt. Takk for innbetalingen!':'Betal før dag '+(o.day+3)+'. Ellers henter politiet deg.',o.paid?'':'Straffen er ett døgn i fengsel og trekk i saldo og lønn.']
 lines.forEach((l,i)=>label(l,144,240+i*33,18,navy,'left',674))
 btn(110,433,165,49,'‹ Alle brev',()=>letter=null)
 if(o.kind=='guide'&&s.intro==1)btn(543,433,307,49,'Åpne brev 2   ›',()=>readLetter(s.inbox[1]),gold)
@@ -983,7 +1006,7 @@ if(phone=='Fra Kristoffer')giftApp(item);if(phone=='Garasje'){
 pill(635,126,288,125,'#233752')
 van(646,228,.68,colors[s.car]);label(percent+' %',883,169,20,percent<35?red:mint)
 label(condition(),779,236,15,white)
-label('Last '+s.cargo.length+'   •   '+(s.hitch?'Henger':'Uten henger')+'   •   '+(automaticTransmission()?'Automat':'Manuell'),779,268,14,steel)
+label('Last '+s.cargo.length+'   •   '+(hasRental()?'Lån '+loanHours()+' t':s.hitch?'Egen henger':'Uten henger')+'   •   '+(automaticTransmission()?'Automat':'Manuell'),779,268,14,steel)
 item(282,35,'Vedlikehold',()=>phone=garagePages[0],s.wear.some(v=>v<=25)?gold:navy)
 item(319,35,'Oppgrader bil',()=>phone=garagePages[1])
 item(356,34,'Lakker bilen   •   200 kr',()=>paintStart('car'))
@@ -1079,9 +1102,9 @@ if(phone=='Statens vegvesen'){
   info(0,'Klasse BE • Henger')
   row(1,s.license?'Bestått • øv gratis':'Ta prøven • 900 kr',()=>startLicence(false),gold)
   info(2,'Klasse C • 6 øvelser')
-  row(3,s.truckLicence?'Bestått • øv igjen':'Lastebil • 5 000 kr',()=>startLicence(true),mint)
+  row(3,!s.ownTrailer?'Krever egen tilhenger':s.truckLicence?'Bestått • øv igjen':'Lastebil • 5 000 kr',()=>startLicence(true),mint)
   info(4,'Dobbel henger')
-  row(5,s.doubleLicence?'Bestått • øv igjen':s.truckLicence?'Ta prøven • 1 500 kr':'Krever klasse C',doubleTest,gold)
+  row(5,!s.ownTrailer?'Krever egen tilhenger':s.doubleLicence?'Bestått • øv igjen':s.truckLicence?'Ta prøven • 1 500 kr':'Krever klasse C',doubleTest,gold)
 }
 contacts(row,info)
 if(phone===apps[0]){
@@ -1109,7 +1132,7 @@ if(atCentre()){
  info(5,'er tilgjengelige hjemme')
 }
 else{
-row(2,s.ownTrailer?s.hitch?'Koble fra egen henger':'Koble til egen henger':'Kjøp tilhenger  •  1 200 kr',trailerTrade,gold)
+row(2,s.ownTrailer&&hasRental()?'Lever lånehenger hos Byggmax':s.ownTrailer?s.hitch?'Koble fra egen henger':'Koble til egen henger':'Kjøp tilhenger  •  1 200 kr',trailerTrade,gold)
 row(3,s.ownsScania?'Scania • Kjøpt':s.truckLicence?'Scania • 2 000 kr':'Scania • krever klasse C',purchaseScania)
 row(4,'Møbler',()=>phone='Møbler')
 row(5,finnLabel(),()=>start(5))}}
@@ -1331,9 +1354,10 @@ function unloadFind(){
  if(!s.salvageLoad)return
  s.projects.unshift(s.salvageLoad);s.salvageLoad=null;save();say('Losset i garasjen til høyre for huset')}
 function trailerTrade(){
+ if(s.ownTrailer&&hasRental())return say('Lever lånehengeren hos Byggmax først')
  if(!s.license)return say('Ta hengerlappen hos Statens vegvesen først')
  if(s.ownTrailer){
- if(s.hitch){if(s.cargo.length>2)return say('Tøm hengeren først');s.hitch=false;save();return}
+ if(s.hitch){if(s.salvageLoad||s.cargo.length>2)return say('Tøm hengeren først');s.hitch=false;save();return}
  if(s.leak)return say('Fiks oljelekkasjen først')
  return beginHook('own')}
  purchase(1200,()=>{s.ownTrailer=true;if(!s.hitch&&!s.leak)beginHook('own')})}
@@ -1613,7 +1637,8 @@ function purchaseScania(){
   if(s.ownsScania)return
   purchase(2000,()=>{s.ownsScania=true;s.truck=true})
 }
-function doubleTest(){if(atCentre())return say('Start oppkjøringen hjemme');
+function doubleTest(){if(!s.ownTrailer)return say('Kjøp egen tilhenger på FINN.no først')
+  if(atCentre())return say('Start oppkjøringen hjemme');
   if(!s.truckLicence)return say('Bestå klasse C først')
   if(!s.doubleLicence){
     if(s.money<1500)return say('Du trenger 1 500 kr')
@@ -1887,7 +1912,8 @@ function reverseRig(a,dt){
   T(blocked?'Rett opp ved å kjøre framover':'Hold Shift for styrehjelp • Stans ved gul strek',389,495,18,white)
   if(a.park>=.8)yardComplete()
 }
-function startLicence(truck){if(atCentre())return say('Start oppkjøringen hjemme');
+function startLicence(truck){if(truck&&!s.ownTrailer)return say('Kjøp egen tilhenger på FINN.no først')
+  if(atCentre())return say('Start oppkjøringen hjemme');
   if(truck&&!s.truckLicence){
     if(s.money<5000)return say('Du trenger 5 000 kr til klasse C')
     s.money-=5000
@@ -2709,6 +2735,26 @@ for(const list of [s.paid,s.cargo])list.forEach((v,i)=>{if(v==='PC')list[i]=pcIt
 if(s.bag==='PC')s.bag=pcItems[0]
 for(const item of s.drops)if(item.a==='PC')item.a=pcItems[0]
 if(!s.license){if(s.order===0)s.order=-1;if(s.hitch){s.hitch=false;if(s.cargo.length>2)s.drops.push(...s.cargo.splice(2).map((a,i)=>({l:0,x:933+i*62,y:420,v:0,a})))}}
+const gameDaySeconds=1200
+// Old saves have no checkout time. Give existing borrowers a full rental period.
+if(s.hitch&&!s.ownTrailer&&s.rentalStart==null)s.rentalStart=s.clock
+if(!s.hitch)s.rentalStart=null
+const hasRental=()=>s.hitch&&s.rentalStart!=null
+const loanHours=()=>Math.max(0,Math.ceil((s.rentalStart+2*gameDaySeconds-s.clock)*24/gameDaySeconds))
+const blockedHours=()=>Math.max(0,Math.ceil(((s.rentalBanUntil||0)-s.clock)*24/gameDaySeconds))
+function checkRental(){
+ if(!hasRental()||s.clock<=s.rentalStart+2*gameDaySeconds)return
+ s.rentalBanUntil=s.rentalStart+5*gameDaySeconds
+ s.rentalStart=null;s.hitch=false
+ // Don't delete paid goods when the trailer disappears.
+ const capacity=s.truck?8:2
+ const overflow=s.cargo.splice(capacity)
+ overflow.push(...s.paid.splice(capacity-s.cargo.length))
+ overflow.forEach((a,i)=>s.drops.push({a,l:0,x:930+i*64,y:420,v:0}))
+ if(s.salvageLoad){s.projects.unshift(s.salvageLoad);s.salvageLoad=null}
+ s.inbox.unshift({kind:'bill',title:'For sen levering av henger',from:'Byggmax',due:500,day:day(),rental:true})
+ save();say('Byggmax hentet hengeren • 500 kr i posten • 3 døgn uten lån')
+}
 let aisle=72,cart=[],exam=null
 const roomLeft=()=> (s.truck?8:s.hitch?6:2)-s.cargo.length-s.paid.length
 function stepShop(pos,dt,min,max){
@@ -2792,6 +2838,7 @@ let j=trip.shop
 trip.walkTo=null;if(s.paid.length||aisle<83)return shopExit()
 if(aisle>=752){
 if(!cart.length)return say('Handlekurven er tom')
+if(cart.length>roomLeft()&&s.lives)return say('Ikke nok plass. Fjern varer fra kurven.')
 if(total()>s.money)return say('Mangler '+(total()-s.money)+' kr')
 s.money-=total();s.paid=cart.map(i=>goods[j][i]);cart=[];save();beep(910);say('Betalt! Velg Bær ut');return}
 if(s.paid.length)return say('Gå ut og last inn posene først')
@@ -2804,12 +2851,17 @@ if(j===0&&i<4&&(s.repaired[i]||supplyStatus(item)))return say(s.repaired[i]?'All
 if(s.pc>i||owned.includes(item))return say('PC-en er allerede kjøpt eller i kurven')
 if(i==1&&!s.pc&&!owned.includes(pcItems[0]))return say('Velg Ronketoppen først')}
 cart.push(i);beep()}
-function hire(){if(s.ownTrailer&&!s.hitch&&s.leak)return say('Fiks oljelekkasjen først')
-if(s.hitch){if(s.cargo.length+cart.length+s.paid.length>2)return say('Lasten får ikke plass uten henger');s.hitch=false;save();return}
-if(!s.license)return say('Ta prøven via Q → Internett → Statens vegvesen')
-if(s.leak)return say('Fiks oljelekkasjen før du låner henger')
-if(cart.length||s.paid.length)return say('Tøm kurven og last betalte varer først')
-beginHook('rent')}
+function hire(){
+ if(s.hitch){
+   if(s.salvageLoad||s.cargo.length+cart.length+s.paid.length>2)return say('Tøm hengeren først')
+   s.hitch=false;s.rentalStart=null;save();return
+ }
+ if(!s.ownTrailer&&blockedHours())return say('Byggmax • Du kan låne igjen om '+blockedHours()+' timer')
+ if(!s.license)return say('Ta prøven via Q → Internett → Statens vegvesen')
+ if(s.leak)return say('Fiks oljelekkasjen først')
+ if(cart.length||s.paid.length)return say('Tøm kurven og last betalte varer først')
+ beginHook('rent')
+}
 
 function shop(dt){
  if(!centreOpen()){cart=[];if(!s.lives)return shopExit();mallEnter();say('Senteret har stengt • Betalte varer følger med');return}
@@ -2834,7 +2886,11 @@ function shop(dt){
  ;(j?['Jobbutstyr','Husverktøy']:['Husmaterialer','Maling og strøm']).forEach((name,k)=>btn(225+170*k,17,164,43,name,()=>{trip.walkTo=null;trip.more=!!k},!!trip.more===!!k?mint:navy,15))}
  else T(['','Data og gaming','Mat og drikke','Flasker'][j],244,38,20,white,'left')
  T(s.money+' kr',861,39,17,gold,'right',97);local(910,39,.85,()=>lifeRing(0,0))
- if(!j)btn(574,17,184,43,s.ownTrailer?s.hitch?'Koble fra':'Koble til':s.hitch?'Lever henger':'Lån henger',hire,navy,16)
+ if(!j){
+   const text=hasRental()?'Lever • '+loanHours()+' t igjen':s.ownTrailer?s.hitch?'Koble fra':'Koble til':blockedHours()?'Sperret • '+blockedHours()+' t':'Lån henger • 48 t'
+   btn(574,17,184,43,text,hire,navy,16)
+   if(!s.ownTrailer||hasRental())label('For sent? 500 kr og 3 døgn uten lån',666,69,12,gold)
+ }
  let ix=goods[j].findIndex((_,i)=>Math.abs(aisle-shelf(i))<=81&&aisle>=83&&aisle<752)
  goods[j].forEach((name,i)=>{
  let l=shelf(i);if(l<0)return
@@ -2883,7 +2939,10 @@ if(exam?.reason=='jakob'){mode='world';exam=null;return}
 exam=null;if(s.plaza)mallEnter();else mode='world'}
 function linked(){
 let why=exam.reason
-if(why==='own'){s.hitch=true;save();exam=null;mode='world';say('Egen henger tilkoblet')}else if(why=='rent'){s.hitch=true;save();exam=null;mode='shop';say('Henger tilkoblet • seks plasser')}
+if(why==='own'){s.hitch=true;save();exam=null;mode='world';say('Egen henger tilkoblet')}else if(why=='rent'){
+  s.hitch=true;s.rentalStart=s.ownTrailer?null:s.clock;save();exam=null;mode='shop'
+  say(s.ownTrailer?'Egen henger tilkoblet':'Lever innen 48 timer • Ellers 500 kr og tre døgn uten lån')
+}
 else if(why=='jakob'){exam=null;openScene('drive')}
 else beginYard('trailer','road',1)}
 function hookGame(dt){
@@ -3664,7 +3723,7 @@ for(let j of [-30,24]){R(117,j,5,9,white);R(-31,j,6,9,g.speed<0?white:red);R(0,j
 R(9,-15,37,3,'#ffffff44');R(9,12,37,3,'#ffffff44')})
 let ok=Math.abs(tx-148)<31&&Math.abs(ty-365)<29&&Math.abs(b)<.24&&Math.abs(g.speed)<6
 g.park=ok?g.park+dt:0
-if(g.park>.65){if(g.pipes){scene='';stage(s.rigBroken?'fault':'sheet');return}if(g.kristoffer){s.cargo.splice(s.cargo.indexOf(kitName),1);advanceK('filler')}else if(exam?.reason=='parking')passTest();else doneJob();return}
+if(g.park>.65){if(g.pipes){scene='';stage(s.rigBroken?'fault':'sheet');return}if(g.kristoffer){const kit=s.cargo.indexOf(kitName);if(kit<0){leave();return say('Hent materialene på tunet og last på nytt')}s.cargo.splice(kit,1);advanceK('filler')}else if(exam?.reason=='parking')passTest();else doneJob();return}
 box(16,113,311,78);T('Knekk '+Math.round(Math.abs(angle)*57.3)+'°   •   '+(g.speed< -2?'R':g.speed>2?'D':'N'),171,136,18,Math.abs(angle)>1?red:white)
 T(ok?'Parkert!':Math.abs(angle)>1?'Kjør fram og rett opp':'Shift • presisjonskjøring',171,168,16,gold)
 btn(776,111,167,44,'Start på nytt',resetTow)

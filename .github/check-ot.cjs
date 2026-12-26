@@ -177,10 +177,46 @@ function checkMarket(){
   tick();assert.ok(!finale)
   s.beatKristian=true;tick();assert.ok(finale)
   continueLife();tick();assert.ok(!finale)
+  function finishBench(){
+    const before=s.money
+    buildDone()
+    assert.equal(s.money,before)
+    const downAt=(x,y)=>el.onpointerdown({clientX:x,clientY:y})
+    const releaseAt=(x,y)=>el.onpointerup({clientX:x,clientY:y})
+    const move=(x,y,n)=>{mx=x;my=y;tick(n)}
+    tick()
+    for(const [x,y,w,h] of workpiece.p){
+      downAt(140,290);move(x+w/2,y+h/2,32);releaseAt(mx,my)
+    }
+    assert.equal(workpiece.step,'fasten')
+    tick();downAt(140,285)
+    for(const [x,y,w,h] of workpiece.p){
+      const ends=w>h?[[x+19,y+h/2],[x+w-19,y+h/2]]:[[x+w/2,y+22],[x+w/2,y+h-22]]
+      for(const [l,r] of ends)move(l,r,22)
+    }
+    releaseAt(mx,my)
+    for(const stepName of ['sand','paint']){
+      assert.equal(workpiece.step,stepName)
+      tick();downAt(140,290)
+      for(const [x,y,w,h] of workpiece.p){
+        for(let j=0;j<h;j+=22)for(let k=0;k<w;k+=22)move(x+k+10,y+j+10,1)
+      }
+      releaseAt(mx,my)
+      if(stepName==='sand'){
+        assert.equal(workpiece.step,'color')
+        tapAt(372+158*((workpiece.goal+1)%4),465)
+        assert.equal(workpiece.step,'color')
+        tapAt(372+158*workpiece.goal,465)
+      }
+    }
+    assert.equal(workpiece.step,'end')
+    assert.equal(s.money,before)
+    tapAt(145,349);assert.equal(s.money,before+300)
+  }
   start(5);restartWorld();assert.equal(finnDone(),0)
   for(let n=1;n<=3;n++){
     start(5);assert.equal(mode,'craft')
-    buildDone();assert.equal(finnDone(),n)
+    finishBench();assert.equal(finnDone(),n)
     restartWorld()
   }
   const balance=s.money
@@ -189,7 +225,33 @@ function checkMarket(){
   assert.equal(s.money,balance)
   assert.equal(JSON.parse(raw).finnCount,3)
   s.clock+=1200;assert.equal(finnDone(),0)
-  start(5);buildDone();assert.equal(finnDone(),1)
+  start(5);finishBench();assert.equal(finnDone(),1)
   console.log('Goals, end screen and daily limit OK')
+  restartWorld();s.license=true;s.ownTrailer=false;s.truck=false;s.truckLicence=false
+  s.doubleLicence=false;s.hitch=false;s.leak=false;s.cargo=[];s.paid=[];cart=[]
+  mode='shop';trip={shop:0};hire();linked()
+  assert.ok(hasRental())
+  s.clock+=2400;checkRental();assert.ok(s.hitch)
+  hire();assert.ok(!s.hitch);assert.equal(blockedHours(),0)
+  hire();linked();s.clock+=2401
+  s.cargo=['A','B','C'];s.paid=['D']
+  checkRental();checkRental()
+  assert.ok(!s.hitch);assert.equal(blockedHours(),72)
+  assert.deepEqual(s.cargo,['A','B']);assert.deepEqual(s.paid,[])
+  assert.deepEqual(s.drops.slice(-2).map(o=>o.a),['C','D'])
+  assert.deepEqual(s.inbox.filter(o=>o.rental).map(o=>o.due),[500])
+  hire();assert.equal(mode,'shop')
+  s.clock=s.rentalBanUntil
+  hire();assert.equal(mode,'hook');linked()
+  mode='world';const balanceBefore=s.money
+  startLicence(true);assert.equal(mode,'world');assert.equal(s.money,balanceBefore)
+  s.truckLicence=true;doubleTest();assert.equal(mode,'world');assert.equal(s.money,balanceBefore)
+  s.truckLicence=false;trailerTrade();assert.ok(hasRental()&&s.ownTrailer)
+  mode='shop';hire();hire();linked();assert.ok(s.hitch&&!hasRental())
+  s.clock+=3600;checkRental();assert.ok(s.hitch)
+  mode='world';startLicence(true);assert.equal(mode,'yard')
+  s.truckLicence=true;mode='world';doubleTest();assert.equal(mode,'yard')
+  assert.equal(s.money,balanceBefore-1200-5000-1500)
+  console.log('Bench finishing, trailer return, rental fee, ban and licence checks OK')
 }
 new Function('raw','assert',mock+code+'\n('+checkMarket.toString()+')()')('{}',assert)
