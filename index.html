@@ -279,6 +279,13 @@
         const status = STATUS[p.status] ? p.status : "ide";
         const topp = el("div", "kort__topp");
         const ikon = el("span", "kort__ikon", p.ikon || "📦");
+        if (p.bilde) {
+          const bilde = new Image(82, 46);
+          bilde.alt = "";
+          bilde.src = p.bilde;
+          bilde.style.borderRadius = "6px";
+          ikon.replaceChildren(bilde);
+        }
         ikon.setAttribute("aria-hidden", "true");
         topp.append(ikon, el("span", "status status--" + status, STATUS[status]));
 

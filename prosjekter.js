@@ -50,4 +50,12 @@ window.TY4INV_PROSJEKTER = [
     av: "",
     status: "bygges",
   },
+  {
+    navn: "ØT THE GAME",
+    ikon: "🎮",
+    bilde: "ot/tunet.png",
+    lenke: "ot/",
+    tekst: "Ta småjobber i Knarvik og hjelp Øyvind å pusse opp huset.",
+    status: "live",
+  },
 ];
