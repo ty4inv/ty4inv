@@ -907,7 +907,7 @@ label(o.title,144,194,27,ink,'left',640)
 let lines=o.kind=='guide'?['Hei ØT! Du har 1 000 kr, ei campingvogn og et hus som trenger litt hjelp.','Målet er å bygge ferdig huset og oppgradere alt arbeidsutstyret.','Fiks taket, isoler veggene og sett inn en dør. Jula selger verktøy.','Velg jobb på NAV under Internett. Startbatteriet er gratis hos Biltema.','Men først må du lese det andre brevet …']:
 o.kind=='opening'?['Kjære Øyvind,','Gratulerer med 1 000 kr på konto. Fellesskapet trenger 900 av dem.','Jeg har trukket beløpet. Du har 100 kr igjen av startkapitalen.','Fra dag 5 trekker vi 50 % av saldoen hver femte dag.','Med vennlig hilsen Jonas Gahr Støre']:
 o.kind=='tax'?['Kjære Øyvind,','Saldo før skatt var '+o.base+' kr. Skattesatsen er 50 %.','Vi har trukket '+o.due+' kr, avrundet til nærmeste krone.','Saldo rett etter trekket var '+(o.base-o.due)+' kr.','Neste skatteoppgjør kommer på dag '+(o.day+5)+'.']:
-['Til Øyvind i Knarvik',o.rental?'Hengeren ble hentet etter 48 timer. Utlån sperret i tre døgn.':o.speed?'Fotoboksen målte '+o.speed+' km/t i en 60-sone.':o.title==='Egenandel etter ulykke'?'Egenandel for skader på kjøretøy.':o.title==='Bompenger'?o.crossings+' passeringer × 24 kr':o.title=='Veiavgift'?'Veiavgift for bilen din.':'Strøm til campingvogna og huset.','Beløp   '+o.due+' kr',o.paid?'Betalt. Takk for innbetalingen!':'Betal før dag '+(o.day+3)+'. Ellers henter politiet deg.',o.paid?'':'Straffen er ett døgn i fengsel og trekk i saldo og lønn.']
+['Til Øyvind i Knarvik',o.breath?'Positiv prøve under promillekontroll på lastebilruten.':o.rental?'Hengeren ble hentet etter 48 timer. Utlån sperret i tre døgn.':o.speed?'Fotoboksen målte '+o.speed+' km/t i en 60-sone.':o.title==='Egenandel etter ulykke'?'Egenandel for skader på kjøretøy.':o.title==='Bompenger'?o.crossings+' passeringer × 24 kr':o.title=='Veiavgift'?'Veiavgift for bilen din.':'Strøm til campingvogna og huset.','Beløp   '+o.due+' kr',o.paid?'Betalt. Takk for innbetalingen!':'Betal før dag '+(o.day+3)+'. Ellers henter politiet deg.',o.paid?'':'Straffen er ett døgn i fengsel og trekk i saldo og lønn.']
 lines.forEach((l,i)=>label(l,144,240+i*33,18,navy,'left',674))
 btn(110,433,165,49,'‹ Alle brev',()=>letter=null)
 if(o.kind=='guide'&&s.intro==1)btn(543,433,307,49,'Åpne brev 2   ›',()=>readLetter(s.inbox[1]),gold)
@@ -1485,6 +1485,7 @@ function lifeRing(l=907,h=50){
  T(s.lives,l,h-5,24,white);T('LIV',l,h+14,11,'#ff959a')
 }
 function restoreLives(name){
+ recordDrink()
  let old=s.lives;s.lives=Math.min(8,old+(name==='Prosecco'?5:3));return s.lives===old?'Fullt liv':'+'+(s.lives-old)+' liv'}
 function carArt(name,l,h,w){
  if(name==='Markise'){
@@ -1701,6 +1702,7 @@ function yardComplete(){
 }
 function yardFrame(dt){
   const a=yard
+  if(a.step==='breath')return breathTest(a,dt)
   if(a.step==='road')return haulRoad(dt)
   const practice=a.reason!=='shift'
   const titles={release:'Løsne stroppene',lights:'3/6   Lyskontroll',fork:'4/6   Pallejekk',lift:'5/6   Bakløfter',reverse:'6/6   Rygg med henger',secure:'Sikre lasten',choose:'Velg transport'}
@@ -1974,9 +1976,65 @@ function routeTurn(route,index){
   const change=Math.sin(Math.atan2(h-y,l-x)-Math.atan2(y-v,x-u))
   return Math.abs(change)<.39?0:Math.sign(change)
 }
-function cameraIcon(x,y,z=1){
+function planControl(a,practice,total){
+  if(a.camera!=null)return
+  const truck=a.reason==='shift'&&!a.postal
+  a.police=truck&&pick(2)===0
+  a.camera=!practice&&(truck||pick(3)===0)?total*(.42+pick(27)/100):0
+}
+function recordDrink(){s.drinkUntil=s.clock+150} // Three in-game hours.
+function breathTest(a,dt){
+  if(!down)a.blow=false
+  const blowing=!paused&&(a.blow||keys[' '])
+  if(!paused&&!a.result){
+    if(blowing&&a.sample<2.5)a.sample=Math.min(2.5,a.sample+dt)
+    if(!blowing&&a.sample>0&&a.sample<2.5){a.sample=0;a.retry=true;beep(175)}
+    if(a.sample>=2.5){
+      a.analysis+=dt
+      if(a.analysis>=1){
+        const positive=s.clock<s.drinkUntil
+        a.result=positive?'POSITIV':'NEGATIV'
+        beep(positive?140:850,.24)
+        if(positive){
+          s.inbox.unshift({kind:'bill',title:'Promillekontroll',from:'Politiet',day:day(),due:500,breath:true})
+          save()
+        }
+      }
+    }
+  }
+  background();R(0,0,960,540,'#0a1b36a6')
+  R(0,301,960,239,'#414e5e')
+  for(let i=0;i<10;i++)R(i*111,401,76,6,steel)
+  patrolCar(37,354,t)
+  for(let x of [65,386]){
+    for(let i=0;i<12;i++)R(x-5-i*1.6,355+i*6,10+i*3.2,6,i===4||i===5||i===9?white:'#ff702b')
+    box(x-30,426,60,10,ink)
+  }
+  pill(28,25,904,91,'#08162ff5')
+  T('POLITI   /   Promillekontroll',54,54,23,gold,'left')
+  const testing=a.sample>=2.5,positive=a.result==='POSITIV'
+  T(a.result?positive?'Positiv prøve • 500 kr i bot i postkassen':'Negativ prøve • God tur videre!':testing?'Prøven analyseres …':a.retry&&!blowing?'For kort utblåsing. Prøv igjen og hold til måleren er full.':'Hold inne BLÅS eller mellomrom i 2,5 sekunder uten å slippe.',54,87,18,white,'left',848)
+  // Mouthpiece, ventilated housing and backlit LCD.
+  pill(523,164,330,315,ink,32);pill(529,169,318,300,'#455571',27)
+  pill(538,175,300,281,'#1b2941',22)
+  box(578,133,49,51,steel);box(455,126,182,28,white,steel,3)
+  for(let i=0;i<4;i++)R(461+i*7,129,3,22,steel)
+  for(let i=0;i<13;i++)R(694+9*i,188,5,17,ink)
+  T('ALKOMETER',608,198,16,white)
+  pill(552,222,272,120,ink);pill(558,228,260,108,positive?'#ffa492':'#acf5d9')
+  T(a.result||(testing?'ANALYSE':blowing?'BLÅS …':'KLAR'),688,264,30,ink)
+  for(let i=0;i<20;i++)R(573+i*11.6,298,9,21,i<a.sample*8?ink:'#548d86')
+  if(blowing&&!testing)for(let i=0;i<4;i++)R(359+(t*124+23*i)%90,136+Math.sin(i+t*9)*9,15,4,mint)
+  if(a.result)btn(565,370,246,62,'Fortsett turen',()=>{
+    a.step='road';a.gripping=a.braking=false;down=false;keys={};buttons=[]
+  },mint)
+  else if(!testing)btn(565,370,246,62,blowing?'Hold …':'BLÅS',()=>a.blow=true,blowing?gold:mint,22)
+  else T('Vent …',688,401,22,gold)
+}
+function cameraIcon(x,y,z=1,police=false){
   local(x,y,z,()=>{
     pill(-16,-16,32,32,white,8);pill(-14,-14,28,28,'#1167ce',6)
+    if(police){T('P',0,0,21,white);return}
     R(-10,-6,20,13,white);R(-6,-9,10,4,white)
     D(0,0,5,'#084397');D(0,0,2,'#9adcff')
   })
@@ -1985,6 +2043,10 @@ function checkCamera(a,dt){
   if(a.flash>0)a.flash-=dt
   if(!a.camera||a.distance<a.camera)return
   a.camera=0
+  if(a.police){
+    Object.assign(a,{step:'breath',speed:0,gripping:false,braking:false,blow:false,sample:0,analysis:0})
+    keys={};down=false;buttons=[];beep(470,.16);return
+  }
   const speed=Math.round(a.speed*3.6)
   if(speed<=60)return
   a.flash=2.5
@@ -1999,13 +2061,15 @@ function cameraPanel(a){
     c.save()
     if(document.body.classList.contains('touch'))c.translate(157,0)
     pill(102,165,147,46,'#091e38ed',9)
-    D(126,188,19,red);D(126,188,15,white);T('60',126,188,17,ink)
-    cameraIcon(169,188,.88)
+    if(a.police)T('POLITI',135,188,15,white)
+    else{D(126,188,19,red);D(126,188,15,white);T('60',126,188,17,ink)
+    }
+    cameraIcon(a.police?175:169,188,.88,a.police)
     T(Math.ceil(a.camera-a.distance)+' m',214,188,15,white,'center',57)
     c.restore()
   }
 }
-function gpsPanel(route,index,progress,camera,length){
+function gpsPanel(route,index,progress,camera,length,police){
   const [u,v]=route[index], [x,y]=route[index+1]
   const px=u+(x-u)*progress,py=v+(y-v)*progress
   const zoom=route[1][2]==='Knarvik'?4:route[1][2]==='Sentrum'?2.5:1.2
@@ -2024,7 +2088,7 @@ function gpsPanel(route,index,progress,camera,length){
   if(camera){
     const k=Math.floor(camera/length),f=camera/length-k
     const [a,b]=route[k],[l,h]=route[k+1]
-    cameraIcon(clamp(797+zoom*(a+(l-a)*f-px),683,911),clamp(445+zoom*(b+(h-b)*f-py),370,502),.86)
+    cameraIcon(clamp(797+zoom*(a+(l-a)*f-px),683,911),clamp(445+zoom*(b+(h-b)*f-py),370,502),.86,police)
   }
   T(route.at(-1)[2]+'   •   '+(index+1)+' / '+(route.length-1),800,336,16,mint)
   T('N ↑',910,365,14,white)
@@ -2164,6 +2228,7 @@ function drawRoadView(a,curve,toEnd){
   if(a.camera>a.distance&&a.camera-a.distance<100){
     const d=a.camera-a.distance,z=11/(11+d)
     local(480+z*((a.vito?252:462)+314*(curve(a.camera)-curve(a.distance)-a.offset)),175+174*z,z,()=>{
+      if(a.police){patrolCar(-196,0,t);return}
       R(-7,-168,14,168,steel);R(2,-168,5,168,ink)
       box(-38,-221,76,102,'#bfcad1',ink,5)
       box(-28,-213,56,48,ink);D(0,-189,17,'#31639a');D(0,-189,11,ink);D(-5,-195,4,white)
@@ -2209,7 +2274,7 @@ function haulRoad(dt){
   }
   const length=mapDrive?144/(route.length-1):330
   const total=length*(route.length-1)
-  if(a.camera==null)a.camera=!practice&&pick(3)===0?total*(.42+pick(27)/100):0
+  planControl(a,practice,total)
   const steering=steerWheel(a,dt)
   const brake=keys.s||keys.arrowdown||keys[' ']||a.braking&&down
   const gas=keys.w||keys.arrowup
@@ -2230,6 +2295,7 @@ function haulRoad(dt){
     a.offset+=steering*travel*.066-(curve(a.distance+travel)-curve(a.distance))
     a.distance+=travel
     checkCamera(a,dt)
+    if(a.step==="breath")return breathTest(a,0)
     a.traffic-=travel+dt*15
     if(a.traffic< -5){
       a.traffic=108+pick(85)
@@ -2311,7 +2377,7 @@ function haulRoad(dt){
       a.manual?'Mus eller A/D styrer • W/S gass og brems • Dra girkula':'Mus eller A/D styrer  •  W gass  /  S brems'
     T(hint,480,262,16,white,'center',464)
   }
-  gpsPanel(route,a.segment,clamp(a.distance/length-a.segment,0,1),a.camera,length)
+  gpsPanel(route,a.segment,clamp(a.distance/length-a.segment,0,1),a.camera,length,a.police)
   cameraPanel(a)
 }
 function freightDock(){beginYard('shift','reverse',shift.trailers)}
@@ -3912,6 +3978,7 @@ else{
 }}
 function bjarteReward(){
  if(!s.toastJob)return
+ recordDrink()
  const sceneId=s.toastJob
  s.toastJob=null;s.bjarteTrip=null;let j=({wall:0,tire:1,sofa:2})[sceneId]+3*(Math.floor(s.b/3)%2);if(s.junk[j]+s.wall.filter(k=>k==j).length>s.junk[(j+3)%6]+s.wall.filter(k=>k==(j+3)%6).length)j=(j+3)%6;s.junk[j]++;s.b++;m={id:4,pay:0,j};mode='reward';scene='';save();beep(820,.25)}
 function extraPress(){

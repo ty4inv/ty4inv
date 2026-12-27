@@ -290,5 +290,33 @@ function checkMarket(){
     assert.equal(m.pay,dailyWages[4])
   }
   console.log('Pallet jack loading and unloading OK')
+  for(const route of Object.values(haulRoutes)){
+    for(let i=0;i<40;i++){
+      const road={reason:'shift'}
+      planControl(road,false,330*(route.length-1))
+      assert.ok(road.camera>0&&road.camera<330*(route.length-1))
+    }
+  }
+  for(const positive of [false,true]){
+    beginYard('shift','road',2)
+    Object.assign(yard,{police:true,distance:401,camera:400,speed:20})
+    if(positive)restoreLives('Øl')
+    else s.drinkUntil=0
+    const bills=s.inbox.length
+    checkCamera(yard,.02)
+    assert.equal(yard.step,'breath');assert.equal(yard.speed,0)
+    tick()
+    const button={clientX:680,clientY:400}
+    el.onpointerdown(button);tick(25);el.onpointerup(button);tick()
+    assert.ok(yard.retry);assert.equal(yard.sample,0)
+    if(positive)keys[' ']=true
+    else el.onpointerdown(button)
+    tick(200);el.onpointerup(button)
+    assert.equal(yard.result,positive?'POSITIV':'NEGATIV')
+    assert.equal(s.inbox.length,bills+Number(positive))
+    tapAt(680,400);assert.equal(yard.step,'road');assert.equal(yard.camera,0)
+    checkCamera(yard,.02);assert.equal(s.inbox.length,bills+Number(positive))
+  }
+  console.log('Truck controls and breath tests OK')
 }
 new Function('raw','assert',mock+code+'\n('+checkMarket.toString()+')()')('{}',assert)

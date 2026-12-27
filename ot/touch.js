@@ -133,6 +133,7 @@
       ['1','2','3','4','5','6'].map(n=>[n,n]),
       [['7','7'],['8','8'],['9','9'],['0','0'],['Backspace','⌫'],['Tab','Neste'],back]
     ]
+    if(mode==='yard'&&yard.step==='breath')return [[],[menu]]
     if(mode==='yard'&&['road','reverse'].includes(yard.step)||mode==='extra'&&['drive','crane'].includes(scene)){
       const crane=mode==='extra'&&scene==='crane'
       const road=mode==='yard'&&yard.step==='road'
