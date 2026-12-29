@@ -45,6 +45,8 @@ Malen bruker den felles stilen og toppmenyen i `felles/`. Vil du heller lage alt
 
 Har du bare en idé, kan du legge den i `prosjekter.js` uten `lenke` og med `status: "ide"`. Da vises den på forsiden uten å lenke noe sted.
 
+Har du en egen nettside et annet sted, kan den også få et kort. Skriv hele adressen i `lenke`, for eksempel `https://eksempel.no/`. Kortet får da en pil som viser at det går ut av ty4inv.no.
+
 ## Slik er repoet bygd opp
 
 | Fil eller mappe | Hva det er |

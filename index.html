@@ -119,6 +119,14 @@
     .kort h3 {
       margin-top: 0.4rem;
       font-size: 1.2rem;
+      overflow-wrap: anywhere;
+    }
+
+    /* Pila som viser at kortet går til en annen nettside. */
+    .kort__ut {
+      margin-left: 0.35em;
+      font-family: var(--mono);
+      color: var(--aksent);
     }
 
     .kort p {
@@ -207,9 +215,11 @@
 
       for (const p of prosjekter) {
         const kort = el(p.lenke ? "a" : "div", "kort");
+        // En hel adresse betyr at siden ligger et annet sted enn på ty4inv.no.
+        const ekstern = /^https?:\/\//i.test(p.lenke || "");
         if (p.lenke) {
           // Åpner du fila rett fra disken, finnes det ingen server som slår opp index.html.
-          kort.href = lokalt && p.lenke.endsWith("/") ? p.lenke + "index.html" : p.lenke;
+          kort.href = lokalt && !ekstern && p.lenke.endsWith("/") ? p.lenke + "index.html" : p.lenke;
         }
 
         const status = STATUS[p.status] ? p.status : "ide";
@@ -225,7 +235,15 @@
         ikon.setAttribute("aria-hidden", "true");
         topp.append(ikon, el("span", "status status--" + status, STATUS[status]));
 
-        kort.append(topp, el("h3", "", p.navn || "Uten navn"));
+        const tittel = el("h3", "", p.navn || "Uten navn");
+        if (ekstern) {
+          // \uFE0E holder pila som vanlig tekst, så mobilen ikke bytter den med en emoji.
+          const ut = el("span", "kort__ut", "\u2197\uFE0E");
+          ut.setAttribute("aria-hidden", "true");
+          tittel.append(ut);
+          kort.setAttribute("aria-description", "Åpner en annen nettside");
+        }
+        kort.append(topp, tittel);
         if (p.tekst) kort.append(el("p", "", p.tekst));
         if (p.av) kort.append(el("span", "kort__av", "av " + p.av));
 

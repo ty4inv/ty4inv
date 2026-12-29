@@ -4,6 +4,7 @@
 //   navn    Tittelen på kortet.
 //   ikon    En emoji.
 //   lenke   Mappa prosjektet ligger i. Husk skråstrek til slutt.
+//           Ligger siden et annet sted, skriver du hele adressen (https://...).
 //           Dropp feltet hvis det bare er en idé uten side ennå.
 //   tekst   Én setning om hva det er.
 //   av      Hvem som har laget det. Valgfritt.
@@ -48,6 +49,13 @@ window.TY4INV_PROSJEKTER = [
     bilde: "ot/oyvind.png",
     lenke: "ot/",
     tekst: "Ta småjobber i Knarvik og hjelp Øyvind å pusse opp huset.",
+    status: "live",
+  },
+  {
+    navn: "tobiasjondahl.no",
+    ikon: "🌐",
+    lenke: "https://tobiasjondahl.no/",
+    tekst: "Den egne nettsiden til Tobias.",
     status: "live",
   },
 ];
