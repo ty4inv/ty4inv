@@ -55,7 +55,7 @@ window.TY4INV_PROSJEKTER = [
     navn: "tobiasjondahl.no",
     ikon: "🌐",
     lenke: "https://tobiasjondahl.no/",
-    tekst: "Den egne nettsiden til Tobias.",
+    tekst: "Tobias sin egen nettside: slektstreet, huset og det som kommer.",
     status: "live",
   },
 ];
